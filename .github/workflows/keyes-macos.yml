@@ -1,0 +1,86 @@
+name: KEYES AI macOS
+
+# Construit l'application KEYES AI pour macOS (non signée) à partir de ce dépôt.
+# Lancer depuis l'onglet Actions: "KEYES AI macOS" > Run workflow.
+# Le résultat est un zip téléchargeable dans la section Artifacts de l'exécution.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Architecture du Mac"
+        required: true
+        default: darwin-arm64
+        type: choice
+        options: [darwin-arm64, darwin-x64]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ${{ inputs.target == 'darwin-x64' && 'macos-15-intel' || 'macos-15' }}
+    timeout-minutes: 120
+    env:
+      OPENCODE_CHANNEL: latest
+      OPENCODE_TARGET: ${{ inputs.target }}
+      BUN_COMPILE_RELEASE: bun-v1.4.4
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+          install-flags: ${{ inputs.target == 'darwin-x64' && '--os=darwin --cpu=x64' || '--os=darwin --cpu=arm64' }}
+
+      - name: Apply KEYES customisation
+        run: bun keyes/apply.ts
+
+      - name: Version
+        run: echo "OPENCODE_VERSION=$(node -p "require('./packages/desktop/package.json').version")" >> "$GITHUB_ENV"
+
+      - name: Download models catalog
+        run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+
+      - name: Build CLI
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build desktop
+        working-directory: packages/desktop
+        run: bun run build
+
+      - name: Pack desktop
+        working-directory: packages/desktop
+        timeout-minutes: 60
+        run: bun run pack
+
+      - name: Sign ad hoc and zip
+        run: |
+          set -euo pipefail
+          mkdir -p out && cd out
+          tar -xf ../dist/desktop/opencode-desktop-mac-*.app.tar
+          app="$(ls -d *.app)"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep "$app"
+          ditto -c -k --keepParent "$app" "KEYES-AI-${OPENCODE_TARGET}.zip"
+          ls -la
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: KEYES-AI-${{ inputs.target }}
+          path: out/KEYES-AI-${{ inputs.target }}.zip
+          if-no-files-found: error

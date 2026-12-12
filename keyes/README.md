@@ -1,0 +1,60 @@
+# KEYES AI (fork d'OpenCode)
+
+Tout ce qui est propre à KEYES est dans ce dossier. Le reste du dépôt reste identique à l'amont, à quelques lignes près
+que `apply.ts` réécrit à chaque fois. Cela permet de suivre les nouvelles versions d'OpenCode sans refaire le travail.
+
+## Contenu
+
+| Fichier | Rôle |
+| --- | --- |
+| `brand.json` | Nom du produit (`KEYES AI`), identifiant d'application, nom affiché dans l'interface (`SophIA`), passerelle Sophia |
+| `config/opencode.json` | Configuration d'entreprise embarquée dans l'application (voir ci-dessous) |
+| `core/sophia.ts` | Fournisseur Sophia avec découverte automatique des modèles (`/v1/models`) |
+| `desktop/keyes.ts` | Données séparées d'un OpenCode installé par ailleurs, et chargement de la configuration embarquée |
+| `icons/` | Icône KEYES (le `.icns` remplace le paquet Icon Composer qui masquait l'icône) |
+| `apply.ts` | Applique tout ce qui précède sur un arbre OpenCode propre. Peut être relancé sans risque |
+
+## Ce que fait la configuration embarquée
+
+- Sophia est le seul fournisseur utilisable (`policies`: tout refusé sauf `sophia`), ce qui masque aussi les modèles gratuits d'OpenCode.
+- La recherche web est refusée; les écritures de fichiers, commandes shell et lectures web demandent une confirmation.
+- Partage de sessions désactivé, mises à jour automatiques désactivées (l'app ne va jamais chercher OpenCode officiel).
+- Agents métier: `assistant` (par défaut), `finance`, `rh`, `business-review`. Leurs consignes sont dans `config/opencode.json`.
+
+Pour changer une règle ou une consigne, modifier `config/opencode.json` puis relancer la construction.
+
+## Clé d'accès Sophia
+
+Deux voies, à tester dans cet ordre:
+
+1. Dans l'application: connecter le fournisseur Sophia et coller la clé.
+2. En secours, créer le fichier `~/Library/Application Support/KEYES AI/config/opencode/opencode.json` avec:
+
+```json
+{ "providers": { "sophia": { "settings": { "apiKey": "COLLER_LA_CLE_ICI" } } } }
+```
+
+## Construire l'application
+
+Onglet **Actions** du dépôt GitHub, workflow **KEYES AI macOS**, **Run workflow**. Le zip est dans **Artifacts** à la fin de l'exécution.
+L'application n'est pas signée: au premier lancement, Réglages Système > Confidentialité et sécurité > **Ouvrir quand même**.
+
+## Suivre une nouvelle version d'OpenCode
+
+```bash
+git remote add upstream https://github.com/anomalyco/opencode.git   # une seule fois
+git fetch upstream dev
+git merge upstream/dev            # en cas de conflit sur un fichier retouché par apply.ts:
+git checkout upstream/dev -- <fichier en conflit>
+bun keyes/apply.ts                # réapplique les retouches
+git add -A && git commit
+```
+
+Si `apply.ts` dit qu'une ancre est introuvable, le fichier amont nommé a changé: adapter l'ancre dans `apply.ts`.
+
+## Points à connaître
+
+- Les tests de l'amont qui vérifient le nom `OpenCode` ou l'identifiant `ai.opencode.desktop` échouent dans ce fork; ils ne sont pas lancés par le workflow KEYES.
+- Les données de l'application sont dans `~/Library/Application Support/KEYES AI/` et non dans `~/.config/opencode`. Un OpenCode déjà installé n'est pas touché.
+- OpenCode est une marque déposée d'Anomaly Innovations, Inc. Le produit s'appelle KEYES AI / SophIA; la licence MIT d'origine (`LICENSE`) est conservée et la page « À propos » cite la base open source.
+- Pour un verrouillage plus strict que la configuration embarquée (un utilisateur averti peut ajouter sa propre config), déployer les mêmes `policies` par MDM dans `/Library/Application Support/opencode`.

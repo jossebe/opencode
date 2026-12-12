@@ -1,0 +1,11 @@
+{
+  "productName": "KEYES AI",
+  "appId": "be.keyes.ai",
+  "uiName": "SophIA",
+  "provider": {
+    "id": "sophia",
+    "name": "Sophia (KEYES)",
+    "origin": "https://ai-gateway.sophia.nrb.be",
+    "keyEnv": "SOPHIA_API_KEY"
+  }
+}

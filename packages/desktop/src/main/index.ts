@@ -1,5 +1,6 @@
 // Imported first so its evaluation stamps the moment Electron handed control to this module.
 import { marks } from "./lifecycle/marks"
+import "./keyes"
 import { app } from "electron"
 import { acquireApplicationLock, configureApplication } from "./lifecycle/configure"
 import { captureLaunchLinks } from "./lifecycle/launch-links"
