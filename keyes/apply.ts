@@ -153,6 +153,10 @@ await patch("packages/desktop/src/main/lifecycle/configure.ts", [
     from: `path.join(app.getPath("appData"), APP_ID)`,
     to: `path.join(app.getPath("appData"), "${brand.productName}")`,
   },
+  {
+    from: `import { APP_ID, APP_NAME, APP_USER_MODEL_ID, CHANNEL } from "../constants"`,
+    to: `import { APP_NAME, APP_USER_MODEL_ID, CHANNEL } from "../constants"`,
+  },
 ])
 
 // Le moteur copié dans le dossier de l'application était réutilisé dès que le numéro de version existait déjà.
@@ -212,7 +216,12 @@ await patch("packages/app/src/new-session/view.tsx", [
             />\n`,
     to: `            <SophiaWordmark />\n`,
   },
-  { from: `import { NewSessionPinBoard } from "./pin-board"\n`, to: `import { NewSessionPinBoard } from "./pin-board"\nimport { SophiaWordmark } from "@opencode/ui/sophia-wordmark"\n` },
+  {
+    from: `import { NewSessionPinBoard } from "./pin-board"\nimport { NewSessionWordmark } from "./wordmark"\n`,
+    to: `import { NewSessionPinBoard } from "./pin-board"\nimport { SophiaWordmark } from "@opencode/ui/sophia-wordmark"\n`,
+  },
+  // Sans le logo animé, le tableau d'épingles n'a plus d'ancre: il reste masqué.
+  { from: `const [logo, setLogo] = createSignal<HTMLDivElement>()`, to: `const [logo] = createSignal<HTMLDivElement>()` },
 ])
 
 // Le test du fond de premier affichage suit la nouvelle couleur.
@@ -224,7 +233,7 @@ await patch("packages/app/src/new-session/view.tsx", [
 
 // Écran du premier démarrage et titres de fenêtre: logo SophIA à la place du tracé « opencode ».
 await patch("packages/desktop/src/renderer/startup/splash.tsx", [
-  { from: `import { Wordmark } from "@opencode/ui/wordmark"\n`, to: `import { Wordmark } from "@opencode/ui/wordmark"\nimport { SophiaWordmark } from "@opencode/ui/sophia-wordmark"\n` },
+  { from: `import { Wordmark } from "@opencode/ui/wordmark"\n`, to: `import { SophiaWordmark } from "@opencode/ui/sophia-wordmark"\n` },
   {
     from: `              <Wordmark
                 outline

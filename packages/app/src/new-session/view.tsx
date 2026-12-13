@@ -41,7 +41,6 @@ import { BaseBranchPicker } from "./workspace/selector"
 import { NewSessionBrickBreaker } from "./brick-breaker"
 import { NewSessionPinBoard } from "./pin-board"
 import { SophiaWordmark } from "@opencode/ui/sophia-wordmark"
-import { NewSessionWordmark } from "./wordmark"
 import {
   createWordmarkState,
   selectBrickBreaker,
@@ -69,7 +68,7 @@ export function NewSessionView(props: {
   const settings = useSettings()
 
   const [wordmark, setWordmark] = createSignal(createWordmarkState(false))
-  const [logo, setLogo] = createSignal<HTMLDivElement>()
+  const [logo] = createSignal<HTMLDivElement>()
 
   const dispatchWordmark = (event: WordmarkEvent) =>
     untrack(() => {
