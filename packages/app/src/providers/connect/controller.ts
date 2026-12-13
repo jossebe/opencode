@@ -252,6 +252,9 @@ export function createProviderDialogController(options: {
 
     if (effect.type === "toast.connected") {
       const name = providerName()
+
+      if (connectionModels().length === 0) return verifyConnection(effect.provider, name)
+
       showToast({
         variant: "success",
         icon: "circle-check",
@@ -283,6 +286,48 @@ export function createProviderDialogController(options: {
       undefined,
       effect.selection,
     )
+  }
+
+  // KEYES: lit les modèles et l'état de la connexion depuis les données du serveur, qui survivent à la fermeture du
+  // dialogue, jusqu'à ce que le fournisseur ait vérifié la clé (25 secondes au plus).
+  const verifyConnection = (provider: string, name: string) => {
+    const started = Date.now()
+
+    const models = () =>
+      (data.location.model.list(location) ?? []).filter((model) => model.providerID === provider && model.enabled)
+
+    const check = (): void => {
+      if (models().length > 0) {
+        showToast({
+          variant: "success",
+          icon: "circle-check",
+          title: language.t("provider.connect.toast.connected.title", { provider: name }),
+          description: language.t("provider.connect.toast.connected.description", { provider: name }),
+        })
+
+        return
+      }
+
+      const problem = serverAccounts(provider)[0]?.status?.message
+
+      if (problem || Date.now() - started > 25_000) {
+        showToast({
+          variant: "error",
+          title: language.t("provider.connect.toast.failed.title", { provider: name }),
+          description: problem ?? language.t("provider.connect.toast.failed.noModels"),
+        })
+
+        return
+      }
+
+      data.location.integration.invalidate(location)
+      void data.location.integration
+        .sync(location)
+        .catch(() => undefined)
+        .finally(() => setTimeout(check, 1500))
+    }
+
+    check()
   }
 
   const runConnect = (input: Extract<ProviderDialogEffect, { type: "connect.effect" }>) => {

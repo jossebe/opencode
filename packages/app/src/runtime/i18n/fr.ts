@@ -385,6 +385,8 @@ export const dict = {
   "provider.connect.oauth.auto.confirmationCode": "Code de confirmation",
   "provider.connect.toast.connected.title": "{{provider}} connecté",
   "provider.connect.toast.connected.description": "Les modèles {{provider}} sont maintenant disponibles.",
+  "provider.connect.toast.failed.title": "{{provider}} n'est pas disponible",
+  "provider.connect.toast.failed.noModels": "La clé est enregistrée, mais aucun modèle n'a répondu. Vérifiez votre réseau ou votre VPN.",
   "provider.disconnect.toast.disconnected.title": "{{provider}} déconnecté",
   "provider.disconnect.toast.disconnected.description": "Les modèles {{provider}} ne sont plus disponibles.",
   "model.tag.free": "Gratuit",

@@ -132,27 +132,34 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
         <ui.SettingsRow
           id="sophia-portal-url"
           title={ctx.t("portal.url")}
-          description={ctx.t("portal.url.description", { url: both.portal.defaultUrl })}
-        >
-          <div class="flex items-center gap-2">
-            <ui.TextInput
-              type="url"
-              label={ctx.t("portal.url")}
-              value={draft() ?? both.portal.url}
-              invalid={urlError()}
-              onInput={setDraft}
-              onSubmit={() => savePortal(target(), both.portal.dev)}
-            />
-            <ui.Button size="small" onClick={() => savePortal(target(), both.portal.dev)}>
-              {ctx.t("portal.save")}
-            </ui.Button>
-            <Show when={both.portal.url !== both.portal.defaultUrl}>
-              <ui.Button size="small" variant="ghost" onClick={() => savePortal("", both.portal.dev)}>
-                {ctx.t("portal.reset")}
-              </ui.Button>
-            </Show>
-          </div>
-        </ui.SettingsRow>
+          description={
+            // Le champ et ses boutons occupent toute la largeur de la ligne, sous le texte: la colonne de contrôle à
+            // droite est trop étroite pour eux.
+            <div class="flex flex-col gap-3">
+              <span>{ctx.t("portal.url.description", { url: both.portal.defaultUrl })}</span>
+              <div class="flex w-full items-center gap-2">
+                <div class="min-w-0 flex-1">
+                  <ui.TextInput
+                    type="url"
+                    label={ctx.t("portal.url")}
+                    value={draft() ?? both.portal.url}
+                    invalid={urlError()}
+                    onInput={setDraft}
+                    onSubmit={() => savePortal(target(), both.portal.dev)}
+                  />
+                </div>
+                <ui.Button size="small" onClick={() => savePortal(target(), both.portal.dev)}>
+                  {ctx.t("portal.save")}
+                </ui.Button>
+                <Show when={both.portal.url !== both.portal.defaultUrl}>
+                  <ui.Button size="small" variant="ghost" onClick={() => savePortal("", both.portal.dev)}>
+                    {ctx.t("portal.reset")}
+                  </ui.Button>
+                </Show>
+              </div>
+            </div>
+          }
+        />
         <ui.SettingsRow id="sophia-portal-dev" title={ctx.t("portal.dev")} description={ctx.t("portal.dev.description")}>
           <ui.Switch
             label={ctx.t("portal.dev")}

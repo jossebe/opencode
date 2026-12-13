@@ -163,6 +163,80 @@ await patch("packages/app/src/settings/providers/providers.tsx", [
   },
 ])
 
+// Toast de connexion: une clé est enregistrée sans être vérifiée. Si aucun modèle n'est encore disponible, on attend
+// la vérification du fournisseur (modèles chargés, ou problème signalé sur la connexion) avant d'annoncer le résultat.
+await patch("packages/app/src/providers/connect/controller.ts", [
+  {
+    from: `    if (effect.type === "toast.connected") {
+      const name = providerName()
+      showToast({`,
+    to: `    if (effect.type === "toast.connected") {
+      const name = providerName()
+
+      if (connectionModels().length === 0) return verifyConnection(effect.provider, name)
+
+      showToast({`,
+  },
+  {
+    from: `  const runConnect = (input: Extract<ProviderDialogEffect, { type: "connect.effect" }>) => {`,
+    to: `  // KEYES: lit les modèles et l'état de la connexion depuis les données du serveur, qui survivent à la fermeture du
+  // dialogue, jusqu'à ce que le fournisseur ait vérifié la clé (25 secondes au plus).
+  const verifyConnection = (provider: string, name: string) => {
+    const started = Date.now()
+
+    const models = () =>
+      (data.location.model.list(location) ?? []).filter((model) => model.providerID === provider && model.enabled)
+
+    const check = (): void => {
+      if (models().length > 0) {
+        showToast({
+          variant: "success",
+          icon: "circle-check",
+          title: language.t("provider.connect.toast.connected.title", { provider: name }),
+          description: language.t("provider.connect.toast.connected.description", { provider: name }),
+        })
+
+        return
+      }
+
+      const problem = serverAccounts(provider)[0]?.status?.message
+
+      if (problem || Date.now() - started > 25_000) {
+        showToast({
+          variant: "error",
+          title: language.t("provider.connect.toast.failed.title", { provider: name }),
+          description: problem ?? language.t("provider.connect.toast.failed.noModels"),
+        })
+
+        return
+      }
+
+      data.location.integration.invalidate(location)
+      void data.location.integration
+        .sync(location)
+        .catch(() => undefined)
+        .finally(() => setTimeout(check, 1500))
+    }
+
+    check()
+  }
+
+  const runConnect = (input: Extract<ProviderDialogEffect, { type: "connect.effect" }>) => {`,
+  },
+])
+await patch("packages/app/src/runtime/i18n/en.ts", [
+  {
+    from: `  "provider.connect.toast.connected.description": "{{provider}} models are now available to use.",\n`,
+    to: `  "provider.connect.toast.connected.description": "{{provider}} models are now available to use.",\n  "provider.connect.toast.failed.title": "{{provider}} is not available",\n  "provider.connect.toast.failed.noModels": "The key was saved, but no model answered. Check your network or VPN connection.",\n`,
+  },
+])
+await patch("packages/app/src/runtime/i18n/fr.ts", [
+  {
+    from: `  "provider.connect.toast.connected.description": "Les modèles {{provider}} sont maintenant disponibles.",\n`,
+    to: `  "provider.connect.toast.connected.description": "Les modèles {{provider}} sont maintenant disponibles.",\n  "provider.connect.toast.failed.title": "{{provider}} n'est pas disponible",\n  "provider.connect.toast.failed.noModels": "La clé est enregistrée, mais aucun modèle n'a répondu. Vérifiez votre réseau ou votre VPN.",\n`,
+  },
+])
+
 // Sophia en tête de « Popular providers » (réglages et dialogue de connexion).
 await patch("packages/app/src/providers/catalog/order.ts", [
   { from: `export const popularProviders = [\n`, to: `export const popularProviders = [\n  "sophia",\n` },

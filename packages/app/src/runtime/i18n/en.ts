@@ -379,6 +379,8 @@ export const dict = {
   "provider.connect.oauth.expired": "Authorization expired",
   "provider.connect.toast.connected.title": "{{provider}} connected",
   "provider.connect.toast.connected.description": "{{provider}} models are now available to use.",
+  "provider.connect.toast.failed.title": "{{provider}} is not available",
+  "provider.connect.toast.failed.noModels": "The key was saved, but no model answered. Check your network or VPN connection.",
 
   "provider.disconnect.toast.disconnected.title": "{{provider}} disconnected",
   "provider.disconnect.toast.disconnected.description": "{{provider}} models are no longer available.",
