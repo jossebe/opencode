@@ -38,6 +38,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
   readonly keepIntegration?: boolean
   readonly keyEnv?: string
   readonly describeError?: (cause: unknown) => string
+  readonly requestTimeout?: Duration.Input
 }) {
   const discovery = new Map<string, { checked: number; apiKey?: string; models?: readonly Discovered[] }>()
   // One lock per endpoint, so an unresponsive host does not delay discovery of another.
@@ -129,7 +130,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
                 apiKey,
                 models: cached && cached.apiKey === apiKey ? cached.models : undefined,
               })
-              const models = yield* input.discover(createClient(http, current.root, apiKey, current.endpoint))
+              const models = yield* input.discover(createClient(http, current.root, apiKey, current.endpoint, input.requestTimeout))
               discovery.set(current.root, { checked: Date.now(), apiKey, models })
               return { source: current, connected, models }
             }),
@@ -228,6 +229,7 @@ function createClient(
   root: string,
   apiKey: string | undefined,
   endpoint: (path: string) => string,
+  timeout: Duration.Input = requestTimeout,
 ) {
   const auth = (request: HttpClientRequest.HttpClientRequest) =>
     apiKey
@@ -237,11 +239,11 @@ function createClient(
     root,
     apiKey,
     get: (path: string) =>
-      http.execute(auth(HttpClientRequest.get(endpoint(path)))).pipe(Effect.timeout(requestTimeout)),
+      http.execute(auth(HttpClientRequest.get(endpoint(path)))).pipe(Effect.timeout(timeout)),
     getJson: <A, I>(path: string, schema: Schema.Codec<A, I>) =>
       http
         .execute(auth(HttpClientRequest.get(endpoint(path))))
-        .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)), Effect.timeout(requestTimeout)),
+        .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)), Effect.timeout(timeout)),
     postJson: <B, BI, A, AI>(
       path: string,
       bodySchema: Schema.Codec<B, BI>,
@@ -252,7 +254,7 @@ function createClient(
         HttpClientRequest.schemaBodyJson(bodySchema)(body),
         Effect.flatMap(http.execute),
         Effect.flatMap(HttpClientResponse.schemaBodyJson(responseSchema)),
-        Effect.timeout(requestTimeout),
+        Effect.timeout(timeout),
       ),
   }
 }

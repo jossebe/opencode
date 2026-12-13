@@ -9,6 +9,7 @@ import { Titlebar } from "@/shell/titlebar/titlebar"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ToastRegion } from "@/shell/notifications/toast"
 import { createTipToasts } from "@/tips/model"
+import { createConnectionWatch } from "@/providers/connect/connection-watch"
 import { useDeepLinks } from "@/shell/deep-links/deep-links"
 import { UploadToastHost } from "@/composer/attachments/uploads"
 import { useSettingsSurface } from "@/settings/surface"
@@ -140,6 +141,7 @@ function MainShell(props: ParentProps) {
   const mobile = createMediaQuery("(max-width: 767px)")
 
   createTipToasts()
+  createConnectionWatch(["sophia"])
 
   useDeepLinks()
 

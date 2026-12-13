@@ -29,7 +29,22 @@ Le choix est enregistré dans `~/Library/Application Support/SophIA/config/openc
 ajouter `"refreshMinutes": 1` pour que SophIA relise le Portal chaque minute (10 minutes par défaut; un changement
 fait dans SophIA est, lui, appliqué tout de suite).
 
-## 3. Ce qu'il faut vérifier
+## 3. Skills
+
+Le serveur sert les skills du dossier `skills/` placé à côté de `mock_portal.py` (ou du dossier passé en second
+argument): un sous-dossier par skill, avec un `SKILL.md` (en-tête `name:` et `description:`) et ses fichiers.
+Le paquet fourni contient `skills/keyes-pptx` (template KEYES, règles de design, scripts de construction et de contrôle).
+
+SophIA installe chaque skill sur disque, dans `~/Library/Application Support/SophIA/data/opencode/keyes-portal-skills/`,
+une fois par version: l'agent peut copier le template et lancer les scripts, et le skill reste disponible hors ligne.
+Modifier un fichier du skill change son empreinte: SophIA installe la nouvelle version au rafraîchissement suivant.
+
+Prérequis sur le Mac pour la skill PPTX: Python 3 avec python-pptx (`python3 -m pip install --user python-pptx`).
+LibreOffice est facultatif: s'il est installé, `check.py --render` produit un rendu PNG de contrôle.
+
+Test: dans SophIA, demander par exemple « Fais-moi un deck KEYES de 4 slides sur la performance Q3 de Data & AI ».
+
+## 4. Ce qu'il faut vérifier
 
 | Action sur la page d'administration | Attendu dans SophIA (dans la minute) |
 |---|---|
@@ -41,6 +56,6 @@ fait dans SophIA est, lui, appliqué tout de suite).
 | Réglages > Agents SophIA, désactiver Finance | Finance disparaît du sélecteur; Assistant (obligatoire) ne se désactive pas |
 | Réglages > Agents SophIA, désactiver Build ou Plan | L'agent d'origine d'OpenCode disparaît |
 
-## 4. Revenir au vrai Portal
+## 5. Revenir au vrai Portal
 
 Bouton « Par défaut » à côté de l'adresse: SophIA reprend `https://sophia-portal.ai.nrb.be`.

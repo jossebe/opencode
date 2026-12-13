@@ -54,6 +54,31 @@
       "action": "webfetch",
       "resource": "*",
       "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "python3 .sophia/*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "python3 */keyes-portal-skills/*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "*/.sophia/*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": ".sophia/*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*/keyes-portal-skills/*",
+      "effect": "allow"
     }
   ],
   "agents": {

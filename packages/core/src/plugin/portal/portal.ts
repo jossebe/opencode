@@ -219,7 +219,8 @@ export type Catalog<T> =
   | { readonly source: "cache"; readonly items: readonly T[]; readonly reason: string }
   | { readonly source: "none"; readonly items: readonly []; readonly reason: string }
 
-const timeout = "15 seconds"
+// Le Portal répond vite; sans VPN il ne répond pas: on conclut après 6 s plutôt que de faire attendre l'écran.
+const timeout = "6 seconds"
 
 type Reply = { readonly ok: true; readonly body: unknown } | { readonly ok: false; readonly reason: string; readonly status?: number }
 

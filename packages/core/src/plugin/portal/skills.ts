@@ -1,7 +1,9 @@
 // Plugin "skills" du Sophia Portal: expose les skills publiés auxquels l'utilisateur a droit.
-// Le contenu (SKILL.md et fichiers annexes) n'est téléchargé qu'à l'usage, puis gardé en mémoire par empreinte.
+// Chaque skill est installé sur disque (SKILL.md et fichiers annexes, templates et scripts compris), une fois par
+// empreinte: l'agent peut copier un template ou lancer un script du skill, et le skill reste utilisable hors ligne.
 export * as KeyesPortalSkills from "./skills.js"
 
+import path from "path"
 import { define } from "@opencode/plugin/effect/plugin"
 import { Duration, Effect, Schedule } from "effect"
 import { AbsolutePath } from "../../schema.js"
@@ -35,68 +37,71 @@ export const Plugin = define({
       prefs: { disabledAgents: [], disabledSkills: [] } as KeyesPortal.Prefs,
       hash: "",
     }
-    const details = new Map<string, Detail>()
+    const fs = yield* FSUtil.Service
+    const global = yield* Global.Service
+    const root = path.join(global.data, "keyes-portal-skills")
+    // Skills installés, par id: chemin du SKILL.md sur disque et corps du skill.
+    const installed = new Map<string, { readonly path: string; readonly content: string }>()
 
     // Cache d'abord: les skills du dernier catalogue sont listés tout de suite, même sans réseau, puis le Portal fait foi.
     state.catalog = (yield* portal.cached("skills", settings.current.skills.status, parse)) ?? state.catalog
     state.prefs = yield* KeyesPortal.readPrefs()
 
-    const detail = (item: Item, file: string) =>
-      Effect.gen(function* () {
-        const key = `${item.id}@${item.digest}`
-        const cached = details.get(key)
-        if (cached) return cached
-        const result = yield* portal.get(`/api/skills/${encodeURIComponent(item.id)}`)
-        const body = result.ok ? parseDetail(result.body) : undefined
-        if (!body)
-          return yield* new Skill.LoadError({
-            skill: item.id,
-            reason: { _tag: "Unavailable", file: file as Skill.FilePath, detail: result.ok ? "invalid-response" : result.reason },
-          })
-        details.set(key, body)
-        return body
-      })
+    // Installe un skill dans <data>/keyes-portal-skills/<id>/<empreinte>/; une version déjà installée est réutilisée.
+    const install = Effect.fn("KeyesPortalSkills.install")(function* (item: Item) {
+      const directory = path.join(root, item.id, item.digest.replace(/[^a-zA-Z0-9._-]/g, "_"))
+      const manifest = path.join(directory, "SKILL.md")
+      const body = yield* fs.readFileStringSafe(path.join(directory, ".content.md")).pipe(Effect.orElseSucceed(() => undefined))
+      if (body !== undefined) {
+        installed.set(item.id, { path: manifest, content: body })
+        return
+      }
+      const result = yield* portal.get(`/api/skills/${encodeURIComponent(item.id)}`)
+      const detail = result.ok ? parseDetail(result.body) : undefined
+      if (!detail) return yield* Effect.logWarning("failed to install Sophia Portal skill", { skill: item.id })
+      // Les versions précédentes du skill sont retirées.
+      yield* fs.remove(path.join(root, item.id), { recursive: true }).pipe(Effect.ignore)
+      yield* Effect.forEach(
+        Object.entries(detail.files).filter(([file]) => safe(file)),
+        ([file, data]) => fs.writeWithDirs(path.join(directory, file), Buffer.from(data, "base64")),
+        { discard: true },
+      )
+      const front = ["---", `name: ${JSON.stringify(item.name)}`, `description: ${JSON.stringify(item.description ?? "")}`, "---", ""]
+      yield* fs.writeWithDirs(manifest, [...front, detail.content].join("\n"))
+      // Écrit en dernier: sa présence signale une installation complète.
+      yield* fs.writeWithDirs(path.join(directory, ".content.md"), detail.content)
+      installed.set(item.id, { path: manifest, content: detail.content })
+    })
 
-    // Le Portal est la source: la transformation reçoit le catalogue courant et ne garde que les skills activés.
+    // Le Portal est la source: la transformation reçoit le catalogue courant et ne garde que les skills activés et installés.
     yield* skills.transform((editor) => {
       state.catalog.items
         .filter((item) => item.required || !state.prefs.disabledSkills.includes(item.id))
-        .forEach((item) =>
-          editor.add(
-            {
-              id: Skill.ID.make(item.id),
-              name: Skill.Name.make(item.name),
-              description: item.description,
-              autoinvoke: item.autoinvoke,
-              path: AbsolutePath.make(`skill://portal/${item.id}/SKILL.md`),
-              content: detail(item, Skill.manifest).pipe(Effect.map((body) => body.content)),
-            },
-            Object.fromEntries(
-              item.files.map((file) => [
-                file,
-                detail(item, file).pipe(
-                  Effect.flatMap((body) =>
-                    body.files[file] === undefined
-                      ? Effect.fail(
-                          new Skill.LoadError({
-                            skill: item.id,
-                            reason: { _tag: "Unavailable", file: file as Skill.FilePath, detail: "file-missing" },
-                          }),
-                        )
-                      : Effect.succeed(Buffer.from(body.files[file], "base64") as Uint8Array),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-        )
+        .forEach((item) => {
+          const local = installed.get(item.id)
+          if (!local) return
+          editor.add({
+            id: Skill.ID.make(item.id),
+            name: Skill.Name.make(item.name),
+            description: item.description,
+            autoinvoke: item.autoinvoke,
+            path: AbsolutePath.make(local.path),
+            content: local.content,
+          })
+        })
     })
 
     const refresh = Effect.fn("KeyesPortalSkills.refresh")(function* () {
       settings.current = yield* KeyesPortal.loadSettings()
       const catalog = yield* portal.catalog("skills", settings.current.skills.status, parse)
       const prefs = yield* KeyesPortal.readPrefs()
-      const hash = JSON.stringify([catalog, prefs, settings.current.url, settings.current.agents.status])
+      // Installe ce qui manque (un échec réseau sera retenté au prochain rafraîchissement).
+      yield* Effect.forEach(
+        catalog.items.filter((item) => item.required || !prefs.disabledSkills.includes(item.id)),
+        (item) => install(item).pipe(Effect.ignore),
+        { discard: true },
+      )
+      const hash = JSON.stringify([catalog, prefs, settings.current.url, [...installed.entries()]])
       if (hash === state.hash) return
       state.catalog = catalog
       state.prefs = prefs
@@ -142,6 +147,10 @@ function parse(input: unknown): Item | undefined {
     required: item.required === true,
     status: item.status === "DEV" ? "DEV" : "PUBLISHED",
   }
+}
+
+function safe(file: string) {
+  return file.length > 0 && !file.startsWith("/") && !file.includes("\\") && !file.split("/").includes("..")
 }
 
 function parseDetail(input: unknown): Detail | undefined {

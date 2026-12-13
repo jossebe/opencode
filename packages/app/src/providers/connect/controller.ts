@@ -14,6 +14,7 @@ import { useGlobal } from "@/runtime/server/runtime"
 import { useProviderAccountActions } from "@/settings/providers/account-actions"
 import { providerAccounts, type ProviderAccount } from "@/settings/providers/accounts"
 import { showToast } from "@/shell/notifications/toast"
+import { verifying } from "./connection-watch"
 import { useTabs } from "@/shell/tabs/tabs"
 import {
   CLAUDE_AGENT_INTEGRATION,
@@ -293,6 +294,12 @@ export function createProviderDialogController(options: {
   const verifyConnection = (provider: string, name: string) => {
     const started = Date.now()
 
+    verifying.add(provider)
+
+    const done = () => {
+      verifying.delete(provider)
+    }
+
     const models = () =>
       (data.location.model.list(location) ?? []).filter((model) => model.providerID === provider && model.enabled)
 
@@ -304,6 +311,7 @@ export function createProviderDialogController(options: {
           title: language.t("provider.connect.toast.connected.title", { provider: name }),
           description: language.t("provider.connect.toast.connected.description", { provider: name }),
         })
+        done()
 
         return
       }
@@ -316,6 +324,7 @@ export function createProviderDialogController(options: {
           title: language.t("provider.connect.toast.failed.title", { provider: name }),
           description: problem ?? language.t("provider.connect.toast.failed.noModels"),
         })
+        done()
 
         return
       }

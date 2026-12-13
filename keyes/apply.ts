@@ -20,6 +20,7 @@ await cp(abs("keyes/core/sophia.ts"), abs("packages/core/src/plugin/provider/sop
 await mkdir(abs("packages/core/src/plugin/portal"), { recursive: true })
 await cp(abs("keyes/core/portal"), abs("packages/core/src/plugin/portal"), { recursive: true })
 await cp(abs("keyes/schema/keyes-portal.ts"), abs("packages/schema/src/keyes-portal.ts"))
+await cp(abs("keyes/app/connection-watch.ts"), abs("packages/app/src/providers/connect/connection-watch.ts"))
 await mkdir(abs("packages/gui-plugins/src/sophia"), { recursive: true })
 await cp(abs("keyes/gui/sophia"), abs("packages/gui-plugins/src/sophia"), { recursive: true })
 await writeFile(
@@ -91,7 +92,7 @@ await patch("packages/core/src/plugin/provider.ts", [
 await patch("packages/core/src/plugin/provider/local.ts", [
   {
     from: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n}) {`,
-    to: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n  readonly keepIntegration?: boolean\n  readonly keyEnv?: string\n  readonly describeError?: (cause: unknown) => string\n}) {`,
+    to: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n  readonly keepIntegration?: boolean\n  readonly keyEnv?: string\n  readonly describeError?: (cause: unknown) => string\n  readonly requestTimeout?: Duration.Input\n}) {`,
   },
   {
     from: `          if (loaded.models.length === 0 || loaded.connected) return\n          integrations.remove`,
@@ -151,6 +152,25 @@ await patch("packages/core/src/plugin/provider/local.ts", [
   },
 ])
 
+// Délai de réponse propre au fournisseur (Sophia: 5 s). Sans VPN, la passerelle ne répond pas du tout: attendre les
+// 15 s génériques retardait d'autant le message d'erreur affiché à l'utilisateur.
+await patch("packages/core/src/plugin/provider/local.ts", [
+  {
+    from: `input.discover(createClient(http, current.root, apiKey, current.endpoint))`,
+    to: `input.discover(createClient(http, current.root, apiKey, current.endpoint, input.requestTimeout))`,
+  },
+  {
+    from: `  endpoint: (path: string) => string,\n) {`,
+    to: `  endpoint: (path: string) => string,\n  timeout: Duration.Input = requestTimeout,\n) {`,
+  },
+])
+{
+  const file = abs("packages/core/src/plugin/provider/local.ts")
+  const text = await readFile(file, "utf8")
+  const start = text.indexOf("function createClient(")
+  await writeFile(file, text.slice(0, start) + text.slice(start).replaceAll("Effect.timeout(requestTimeout)", "Effect.timeout(timeout)"))
+}
+
 // Page des fournisseurs: le message du problème de connexion s'affiche en clair (et non « Connexion requise »).
 await patch("packages/app/src/settings/providers/providers.tsx", [
   {
@@ -163,9 +183,22 @@ await patch("packages/app/src/settings/providers/providers.tsx", [
   },
 ])
 
+// Suivi global de la connexion Sophia: message à la perte de la passerelle et à son retour.
+await patch("packages/app/src/shell/shell.tsx", [
+  {
+    from: `import { createTipToasts } from "@/tips/model"\n`,
+    to: `import { createTipToasts } from "@/tips/model"\nimport { createConnectionWatch } from "@/providers/connect/connection-watch"\n`,
+  },
+  { from: `  createTipToasts()\n`, to: `  createTipToasts()\n  createConnectionWatch([${JSON.stringify(brand.provider.id)}])\n` },
+])
+
 // Toast de connexion: une clé est enregistrée sans être vérifiée. Si aucun modèle n'est encore disponible, on attend
 // la vérification du fournisseur (modèles chargés, ou problème signalé sur la connexion) avant d'annoncer le résultat.
 await patch("packages/app/src/providers/connect/controller.ts", [
+  {
+    from: `import { showToast } from "@/shell/notifications/toast"\n`,
+    to: `import { showToast } from "@/shell/notifications/toast"\nimport { verifying } from "./connection-watch"\n`,
+  },
   {
     from: `    if (effect.type === "toast.connected") {
       const name = providerName()
@@ -184,6 +217,12 @@ await patch("packages/app/src/providers/connect/controller.ts", [
   const verifyConnection = (provider: string, name: string) => {
     const started = Date.now()
 
+    verifying.add(provider)
+
+    const done = () => {
+      verifying.delete(provider)
+    }
+
     const models = () =>
       (data.location.model.list(location) ?? []).filter((model) => model.providerID === provider && model.enabled)
 
@@ -195,6 +234,7 @@ await patch("packages/app/src/providers/connect/controller.ts", [
           title: language.t("provider.connect.toast.connected.title", { provider: name }),
           description: language.t("provider.connect.toast.connected.description", { provider: name }),
         })
+        done()
 
         return
       }
@@ -207,6 +247,7 @@ await patch("packages/app/src/providers/connect/controller.ts", [
           title: language.t("provider.connect.toast.failed.title", { provider: name }),
           description: problem ?? language.t("provider.connect.toast.failed.noModels"),
         })
+        done()
 
         return
       }
@@ -227,13 +268,13 @@ await patch("packages/app/src/providers/connect/controller.ts", [
 await patch("packages/app/src/runtime/i18n/en.ts", [
   {
     from: `  "provider.connect.toast.connected.description": "{{provider}} models are now available to use.",\n`,
-    to: `  "provider.connect.toast.connected.description": "{{provider}} models are now available to use.",\n  "provider.connect.toast.failed.title": "{{provider}} is not available",\n  "provider.connect.toast.failed.noModels": "The key was saved, but no model answered. Check your network or VPN connection.",\n`,
+    to: `  "provider.connect.toast.connected.description": "{{provider}} models are now available to use.",\n  "provider.connect.toast.failed.title": "{{provider}} is not available",\n  "provider.connect.toast.restored.title": "{{provider}} is available again",\n  "provider.connect.toast.failed.noModels": "The key was saved, but no model answered. Check your network or VPN connection.",\n`,
   },
 ])
 await patch("packages/app/src/runtime/i18n/fr.ts", [
   {
     from: `  "provider.connect.toast.connected.description": "Les modèles {{provider}} sont maintenant disponibles.",\n`,
-    to: `  "provider.connect.toast.connected.description": "Les modèles {{provider}} sont maintenant disponibles.",\n  "provider.connect.toast.failed.title": "{{provider}} n'est pas disponible",\n  "provider.connect.toast.failed.noModels": "La clé est enregistrée, mais aucun modèle n'a répondu. Vérifiez votre réseau ou votre VPN.",\n`,
+    to: `  "provider.connect.toast.connected.description": "Les modèles {{provider}} sont maintenant disponibles.",\n  "provider.connect.toast.failed.title": "{{provider}} n'est pas disponible",\n  "provider.connect.toast.restored.title": "{{provider}} est de nouveau disponible",\n  "provider.connect.toast.failed.noModels": "La clé est enregistrée, mais aucun modèle n'a répondu. Vérifiez votre réseau ou votre VPN.",\n`,
   },
 ])
 
@@ -388,6 +429,9 @@ await patch("packages/app/src/settings/model.tsx", [
   },
   { from: `sidebarOrganize: "list",\n    mobileTitlebarPosition`, to: `sidebarOrganize: "customize",\n    mobileTitlebarPosition` },
   { from: `tabLayout: "horizontal", reduceMotion`, to: `tabLayout: "vertical", reduceMotion` },
+  // Utilisateurs métier: la conversation montre les réponses seules (préréglage « texte seul »: ni commandes, ni
+  // modifications de fichiers, ni raisonnement). Réglable dans Réglages > Preferences.
+  { from: `timelineDetail: { ...timelinePresets[2].value },`, to: `timelineDetail: { ...timelinePresets[4].value },` },
 ])
 
 // Premier démarrage: tant qu'aucun fournisseur n'est connecté, la fenêtre « Connecter un fournisseur » s'ouvre d'elle-même

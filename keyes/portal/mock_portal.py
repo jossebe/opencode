@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Faux Sophia Portal pour tester SophIA en local (contrat: keyes/portal/API.md).
 
-Lancement:   python3 mock_portal.py            (port 4010)
-             python3 mock_portal.py 4020       (autre port)
+Lancement:   python3 mock_portal.py                      (port 4010, skills du dossier ./skills)
+             python3 mock_portal.py 4020 ~/mes-skills    (autre port, autre dossier de skills)
+
+Skills: chaque sous-dossier du dossier de skills contenant un SKILL.md (en-tête `name:` et `description:`) est servi
+comme skill publié, avec tous ses fichiers (templates, scripts). Le dossier est relu à chaque requête: une modification
+est prise en compte au prochain rafraîchissement de SophIA. Ce dossier n'est pas versionné (contenu interne KEYES).
 Pilotage:    http://localhost:4010/            (page d'administration)
 
 Aucune dépendance: Python 3 standard. Toute clé Bearer non vide est acceptée (SophIA envoie la clé Sophia de
@@ -13,6 +17,8 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 import base64
+import hashlib
+import os
 
 AGENTS = [
     {
@@ -37,14 +43,45 @@ AGENTS = [
     },
 ]
 
-SKILLS = [
-    {
-        "id": "cloture-mensuelle", "name": "Clôture mensuelle", "description": "Check-list de clôture comptable",
-        "digest": "v1", "status": "PUBLISHED", "files": ["reference/calendrier.md"],
-        "content": "# Clôture mensuelle\n\nSuivre le calendrier de `reference/calendrier.md`.\n",
-        "fileContents": {"reference/calendrier.md": "J+1: écritures de paie\nJ+3: rapprochements bancaires\n"},
-    },
-]
+SKILLS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills")
+
+
+def load_skills():
+    """Lit les skills du dossier: un sous-dossier par skill, avec SKILL.md et ses fichiers annexes."""
+    skills = []
+    if not os.path.isdir(SKILLS_DIR):
+        return skills
+    for name in sorted(os.listdir(SKILLS_DIR)):
+        folder = os.path.join(SKILLS_DIR, name)
+        manifest = os.path.join(folder, "SKILL.md")
+        if not os.path.isfile(manifest):
+            continue
+        text = open(manifest, encoding="utf-8").read()
+        meta, body = {}, text
+        if text.startswith("---"):
+            head, _, body = text[3:].partition("\n---")
+            body = body.lstrip("\n")
+            for line in head.strip().splitlines():
+                key, _, value = line.partition(":")
+                meta[key.strip()] = value.strip().strip('"')
+        files, digest = {}, hashlib.sha256(text.encode())
+        for root, dirs, names in os.walk(folder):
+            dirs[:] = sorted(d for d in dirs if not d.startswith((".", "__")))
+            for file in sorted(names):
+                full = os.path.join(root, file)
+                rel = os.path.relpath(full, folder).replace(os.sep, "/")
+                if rel == "SKILL.md" or file.startswith("."):
+                    continue
+                data = open(full, "rb").read()
+                files[rel] = data
+                digest.update(rel.encode() + data)
+        skills.append({
+            "id": name, "name": meta.get("name", name), "description": meta.get("description", ""),
+            "digest": digest.hexdigest()[:16], "status": meta.get("status", "PUBLISHED"),
+            "files": sorted(files), "content": body, "fileContents": files,
+        })
+    return skills
+
 
 # Scénarios pilotés depuis la page d'administration.
 STATE = {"devRight": True, "mode": "ok"}  # mode: ok | unauthorized | forbidden | down
@@ -90,13 +127,13 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/agents":
             return self.send_json(200, {"items": [a for a in AGENTS if visible(a, wanted)], "nextCursor": None})
         if url.path == "/api/skills":
-            items = [public_skill(s) for s in SKILLS if visible(s, wanted)]
+            items = [public_skill(s) for s in load_skills() if visible(s, wanted)]
             return self.send_json(200, {"items": items, "nextCursor": None})
         if url.path.startswith("/api/skills/"):
-            skill = next((s for s in SKILLS if s["id"] == url.path.rsplit("/", 1)[1]), None)
+            skill = next((s for s in load_skills() if s["id"] == url.path.rsplit("/", 1)[1]), None)
             if not skill:
                 return self.send_json(404, {"message": "Not Found", "statusCode": 404})
-            files = {name: base64.b64encode(text.encode()).decode() for name, text in skill["fileContents"].items()}
+            files = {name: base64.b64encode(data).decode() for name, data in skill["fileContents"].items()}
             return self.send_json(200, {"content": skill["content"], "files": files})
         if url.path == "/api/me":
             return self.send_json(200, {"id": "test", "displayName": "Utilisateur test", "features": {"devAgents": STATE["devRight"]}})
@@ -107,7 +144,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/api/"):
             return self.api(url)
         if url.path == "/admin/state":
-            return self.send_json(200, {"state": STATE, "agents": AGENTS, "skills": [public_skill(s) for s in SKILLS], "log": LOG[::-1]})
+            return self.send_json(200, {"state": STATE, "agents": AGENTS, "skills": [public_skill(s) for s in load_skills()], "log": LOG[::-1]})
         page = ADMIN.encode()
         self.send_response(200)
         self.send_header("content-type", "text/html; charset=utf-8")
@@ -155,6 +192,7 @@ pre{font-size:12px;margin:0;max-height:220px;overflow:auto}#msg{margin-left:12px
 <section><h3>Agents servis</h3>
 <p>Modifiez le JSON (ajout, suppression, <code>status</code> PUBLISHED ou DEV, <code>required</code>), puis enregistrez.</p>
 <textarea id="agents"></textarea><button id="save">Enregistrer les agents</button><span id="msg"></span></section>
+<section><h3>Skills servis</h3><p>Dossier de skills du serveur (un sous-dossier par skill).</p><pre id="skills"></pre></section>
 <section><h3>Dernières requêtes reçues</h3><pre id="log"></pre></section>
 <script>
 const post=(path,body)=>fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
@@ -162,6 +200,7 @@ async function load(full){const r=await (await fetch("/admin/state")).json()
  document.querySelectorAll("input[name=mode]").forEach(i=>i.checked=i.value===r.state.mode)
  document.getElementById("dev").checked=r.state.devRight
  if(full)document.getElementById("agents").value=JSON.stringify(r.agents,null,2)
+ document.getElementById("skills").textContent=r.skills.map(s=>s.name+"  ("+s.files.length+" fichiers, empreinte "+s.digest+")").join("\\n")||"(aucun)"
  document.getElementById("log").textContent=r.log.join("\\n")||"(aucune)"}
 document.querySelectorAll("input[name=mode]").forEach(i=>i.onchange=()=>post("/admin/state",{mode:i.value}))
 document.getElementById("dev").onchange=e=>post("/admin/state",{devRight:e.target.checked})
@@ -173,5 +212,9 @@ load(true);setInterval(()=>load(false),3000)
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 4010
+    if len(sys.argv) > 2:
+        SKILLS_DIR = os.path.abspath(os.path.expanduser(sys.argv[2]))
+    names = [s["name"] for s in load_skills()]
     print("Faux Sophia Portal: http://localhost:%d/  (Ctrl+C pour arrêter)" % port)
+    print("Skills (%s): %s" % (SKILLS_DIR, ", ".join(names) or "aucun"))
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

@@ -14,6 +14,8 @@ export const make = createLocalProviderPlugin({
   origin: "https://ai-gateway.sophia.nrb.be",
   keepIntegration: true,
   keyEnv: "SOPHIA_API_KEY",
+  // La passerelle répond en moins d'une seconde; sans VPN elle ne répond pas du tout: l'erreur s'affiche après 5 s.
+  requestTimeout: "5 seconds",
   discover: (client) =>
     Effect.gen(function* () {
       const response = yield* client.getJson("/v1/models", Response)
