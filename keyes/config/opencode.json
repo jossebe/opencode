@@ -5,20 +5,62 @@
   "providers": {
     "sophia": {
       "name": "Sophia (KEYES)",
-      "env": ["SOPHIA_API_KEY"],
-      "settings": { "baseURL": "https://ai-gateway.sophia.nrb.be/v1" }
+      "env": [
+        "SOPHIA_API_KEY"
+      ],
+      "settings": {
+        "baseURL": "https://ai-gateway.sophia.nrb.be/v1"
+      }
     }
   },
   "policies": [
-    { "action": "provider.use", "resource": "*", "effect": "deny" },
-    { "action": "provider.use", "resource": "sophia", "effect": "allow" },
-    { "action": "websearch.use", "resource": "*", "effect": "deny" }
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "sophia",
+      "effect": "allow"
+    },
+    {
+      "action": "integration.connect",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "integration.connect",
+      "resource": "sophia",
+      "effect": "allow"
+    },
+    {
+      "action": "websearch.use",
+      "resource": "*",
+      "effect": "deny"
+    }
   ],
   "permissions": [
-    { "action": "read", "resource": "*", "effect": "allow" },
-    { "action": "edit", "resource": "*", "effect": "ask" },
-    { "action": "shell", "resource": "*", "effect": "ask" },
-    { "action": "webfetch", "resource": "*", "effect": "ask" }
+    {
+      "action": "read",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "webfetch",
+      "resource": "*",
+      "effect": "ask"
+    }
   ],
   "agents": {
     "assistant": {

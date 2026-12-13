@@ -15,8 +15,12 @@ const abs = (...parts: string[]) => path.join(root, ...parts)
 
 // ---- 1. Fichiers ajoutés (aucun conflit possible avec l'amont) -------------------------------------------------
 
+await cp(abs("keyes/app/sophia-wordmark.tsx"), abs("packages/app/src/new-session/sophia-wordmark.tsx"))
 await cp(abs("keyes/core/sophia.ts"), abs("packages/core/src/plugin/provider/sophia.ts"))
-await cp(abs("keyes/desktop/keyes.ts"), abs("packages/desktop/src/main/keyes.ts"))
+await writeFile(
+  abs("packages/desktop/src/main/keyes.ts"),
+  (await readFile(abs("keyes/desktop/keyes.ts"), "utf8")).replaceAll("__PRODUCT_NAME__", brand.productName),
+)
 await mkdir(abs("packages/desktop/resources/keyes"), { recursive: true })
 await cp(abs("keyes/config/opencode.json"), abs("packages/desktop/resources/keyes/opencode.json"))
 await cp(abs("keyes/icons"), abs("packages/desktop/icons/prod"), { recursive: true })
@@ -46,6 +50,23 @@ await patch("packages/core/src/plugin/provider.ts", [
   { from: `  VLLMPlugin,\n`, to: `  VLLMPlugin,\n  SophiaPlugin,\n` },
 ])
 
+// Sophia exige une clé: le fabricant de plugins locaux retire l'intégration quand /v1/models répond sans clé,
+// ce qui supprimerait la saisie de la clé. L'option keepIntegration conserve l'intégration.
+await patch("packages/core/src/plugin/provider/local.ts", [
+  {
+    from: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n}) {`,
+    to: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n  readonly keepIntegration?: boolean\n}) {`,
+  },
+  {
+    from: `if (loaded.models.length === 0 || loaded.connected) return\n          integrations.remove`,
+    to: `if (input.keepIntegration || loaded.models.length === 0 || loaded.connected) return\n          integrations.remove`,
+  },
+  {
+    from: `if (!loaded.connected) provider.integrationID = undefined`,
+    to: `if (!loaded.connected && !input.keepIntegration) provider.integrationID = undefined`,
+  },
+])
+
 // Identité de l'application, icône sans Icon Composer, configuration embarquée, mises à jour coupées.
 await patch("packages/desktop/electron-builder.config.ts", [
   { from: `prod: "ai.opencode.desktop",`, to: `prod: "${brand.appId}",` },
@@ -67,6 +88,58 @@ await patch("packages/desktop/electron-builder.config.ts", [
 await patch("packages/desktop/src/main/index.ts", [
   { from: `import { app } from "electron"\n`, to: `import "./keyes"\nimport { app } from "electron"\n` },
 ])
+
+// Thème KEYES par défaut: les couleurs du plugin keyes-theme sont fusionnées dans le thème par défaut (oc-2),
+// ce qui évite tout plugin à installer. Le CSS d'accents est ajouté une seule fois à la feuille de styles de l'UI.
+{
+  const keyes = await Bun.file(abs("keyes/theme/keyes-desktop.json")).json()
+  const file = abs("packages/ui/src/theme/themes/oc-2.json")
+  const theme = JSON.parse(await readFile(file, "utf8"))
+  theme.name = brand.uiName
+  for (const mode of ["light", "dark"]) {
+    Object.assign(theme[mode].palette, keyes[mode].palette)
+    theme[mode].v2Overrides = { ...theme[mode].v2Overrides, ...keyes[mode].v2Overrides }
+  }
+  await writeFile(file, JSON.stringify(theme, null, 2) + "\n")
+
+  const marker = "/* KEYES theme accents */"
+  const css = abs("packages/ui/src/styles/index.css")
+  const current = await readFile(css, "utf8")
+  if (!current.includes(marker)) {
+    const accents = await readFile(abs("keyes/theme/keyes.css"), "utf8")
+    await writeFile(css, current.trimEnd() + "\n\n" + marker + "\n" + accents)
+  }
+}
+
+await patch("packages/ui/src/theme/context.tsx", [{ from: `"oc-2": "OpenCode",`, to: `"oc-2": "${brand.uiName}",` }])
+
+// Premier affichage avant le chargement du thème: fond beige KEYES (clair) et noir KEYES (sombre).
+await patch("packages/app/public/oc-theme-preload.js", [
+  { from: `(isDark ? "#080808" : "#fafafa")`, to: `(isDark ? "#1D1D1B" : "#F1EDE9")` },
+])
+
+// Logo de la page de nouvelle session: le dessin « opencode » et son animation (jeu de briques, personnage dans
+// le dernier « e ») sont remplacés par le logo statique SophIA.
+await patch("packages/app/src/new-session/view.tsx", [
+  {
+    from: `            <NewSessionWordmark
+              ref={setLogo}
+              state={wordmark}
+              onEvent={dispatchWordmark}
+              play
+              sound={settings.sounds.interfaceEnabled}
+            />\n`,
+    to: `            <SophiaWordmark />\n`,
+  },
+  { from: `import { NewSessionPinBoard } from "./pin-board"\n`, to: `import { NewSessionPinBoard } from "./pin-board"\nimport { SophiaWordmark } from "./sophia-wordmark"\n` },
+])
+
+// Le test du fond de premier affichage suit la nouvelle couleur.
+{
+  const file = abs("packages/app/src/theme-preload.test.ts")
+  const text = await readFile(file, "utf8")
+  await writeFile(file, text.replaceAll(`"#fafafa"`, `"#F1EDE9"`).replaceAll(`"#080808"`, `"#1D1D1B"`))
+}
 
 // ---- 3. Textes d'interface: OpenCode devient SophIA ---------------------------------------------------------------
 

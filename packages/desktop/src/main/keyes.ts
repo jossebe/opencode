@@ -5,7 +5,7 @@ import path from "node:path"
 
 if (app.isPackaged) {
   // Chemin fixe: le nom par défaut dépend des métadonnées du paquet et peut rester celui d'OpenCode.
-  const data = path.join(app.getPath("appData"), "KEYES AI")
+  const data = path.join(app.getPath("appData"), "SophIA")
   app.setPath("userData", data)
 
   // Le service d'arrière-plan, la base de sessions et la config utilisateur vivent dans le dossier de l'application,

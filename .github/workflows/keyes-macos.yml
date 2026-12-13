@@ -1,7 +1,7 @@
-name: KEYES AI macOS
+name: SophIA macOS
 
-# Construit l'application KEYES AI pour macOS (non signée) à partir de ce dépôt.
-# Lancer depuis l'onglet Actions: "KEYES AI macOS" > Run workflow.
+# Construit l'application SophIA pour macOS (non signée) à partir de ce dépôt.
+# Lancer depuis l'onglet Actions: "SophIA macOS" > Run workflow.
 # Le résultat est un zip téléchargeable dans la section Artifacts de l'exécution.
 
 on:
@@ -75,12 +75,12 @@ jobs:
           app="$(ls -d *.app)"
           codesign --force --deep --sign - "$app"
           codesign --verify --deep "$app"
-          ditto -c -k --keepParent "$app" "KEYES-AI-${OPENCODE_TARGET}.zip"
+          ditto -c -k --keepParent "$app" "SophIA-${OPENCODE_TARGET}.zip"
           ls -la
 
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: KEYES-AI-${{ inputs.target }}
-          path: out/KEYES-AI-${{ inputs.target }}.zip
+          name: SophIA-${{ inputs.target }}
+          path: out/SophIA-${{ inputs.target }}.zip
           if-no-files-found: error

@@ -1,0 +1,66 @@
+{
+  "light": {
+    "palette": {
+      "neutral": "#FFFFFF",
+      "ink": "#1D1D1B",
+      "primary": "#FF6300",
+      "success": "#188900",
+      "warning": "#FFBD39",
+      "error": "#C5172E",
+      "info": "#1B34B2",
+      "accent": "#FF8233",
+      "interactive": "#FF6300"
+    },
+    "v2Overrides": {
+      "v2-background-bg-accent": "#FF6300",
+      "v2-background-bg-contrast": "#FF6300",
+      "v2-background-bg-icon-button-contrast": "#FF6300",
+      "v2-text-text-contrast": "#FFFFFF",
+      "v2-icon-icon-contrast": "#FFFFFF",
+      "v2-text-text-accent": "#D95200",
+      "v2-text-text-accent-hover": "#B34400",
+      "v2-text-text-code-accent": "#B34400",
+      "v2-icon-icon-accent": "#FF6300",
+      "v2-icon-icon-accent-hover": "#FF8233",
+      "v2-border-border-focus": "#FF6300",
+      "v2-overlay-simple-overlay-hover": "#FF63000F",
+      "v2-overlay-simple-overlay-pressed": "#FF630029",
+      "v2-agent-build-solid": "#FF6300",
+      "v2-agent-build-border": "#FF630033",
+      "v2-agent-build-background": "#FF63001A",
+      "v2-background-bg-deep": "#F1EDE9",
+      "v2-background-bg-layer-01": "#F7F4F0"
+    }
+  },
+  "dark": {
+    "palette": {
+      "neutral": "#1D1D1B",
+      "ink": "#F1EDE9",
+      "primary": "#FF6300",
+      "success": "#46CE7D",
+      "warning": "#FFBD39",
+      "error": "#E5484D",
+      "info": "#6187FF",
+      "accent": "#FF8233",
+      "interactive": "#FF8233"
+    },
+    "v2Overrides": {
+      "v2-background-bg-accent": "#FF6300",
+      "v2-background-bg-contrast": "#FF6300",
+      "v2-background-bg-icon-button-contrast": "#FF6300",
+      "v2-text-text-contrast": "#FFFFFF",
+      "v2-icon-icon-contrast": "#FFFFFF",
+      "v2-text-text-accent": "#FF8233",
+      "v2-text-text-accent-hover": "#FFA260",
+      "v2-text-text-code-accent": "#FF8233",
+      "v2-icon-icon-accent": "#FF6300",
+      "v2-icon-icon-accent-hover": "#FFA260",
+      "v2-border-border-focus": "#FF6300",
+      "v2-overlay-simple-overlay-hover": "#FF63001F",
+      "v2-overlay-simple-overlay-pressed": "#FF630033",
+      "v2-agent-build-solid": "#FF6300",
+      "v2-agent-build-border": "#FF630033",
+      "v2-agent-build-background": "#FF63001A"
+    }
+  }
+}

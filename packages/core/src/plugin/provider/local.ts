@@ -35,6 +35,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
   readonly stripPathSuffix?: RegExp
   readonly discover: (client: LocalDiscoveryClient) => Effect.Effect<readonly Discovered[], unknown>
   readonly model: (item: NoInfer<Discovered>) => LocalModel
+  readonly keepIntegration?: boolean
 }) {
   const discovery = new Map<string, { checked: number; apiKey?: string; models?: readonly Discovered[] }>()
   // One lock per endpoint, so an unresponsive host does not delay discovery of another.
@@ -55,7 +56,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
 
         yield* ctx.integration.transform((integrations) => {
           // A key connection lives on the integration (env keys only exist while it does), so keep it then.
-          if (loaded.models.length === 0 || loaded.connected) return
+          if (input.keepIntegration || loaded.models.length === 0 || loaded.connected) return
           integrations.remove(input.providerID)
         })
 
@@ -73,7 +74,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
               provider: input.providerID,
               apiKey: source.current.apiKey ?? "",
             }
-            if (!loaded.connected) provider.integrationID = undefined
+            if (!loaded.connected && !input.keepIntegration) provider.integrationID = undefined
           })
           for (const item of loaded.models) {
             const spec = input.model(item)

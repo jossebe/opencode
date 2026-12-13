@@ -8,7 +8,7 @@
 
   // A custom theme's cached background, so the page keeps its colour until the bundle applies the theme.
   var cachedBg = themeId === "oc-2" ? null : localStorage.getItem("opencode-theme-bg-" + mode)
-  var bg = cachedBg || (isDark ? "#080808" : "#fafafa")
+  var bg = cachedBg || (isDark ? "#1D1D1B" : "#F1EDE9")
 
   document.documentElement.dataset.theme = themeId
   document.documentElement.dataset.colorScheme = mode

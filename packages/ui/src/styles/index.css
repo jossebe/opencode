@@ -40,3 +40,15 @@
 
 @import "./utilities.css" layer(utilities);
 @import "./animations.css" layer(utilities);
+
+/* KEYES theme accents */
+:root body :is(#review-panel,#bottom-panel) [data-slot=tabs-trigger-wrapper]:has([data-selected]){background-color:#ff630024!important}
+:root body :is(#review-panel,#bottom-panel) [data-slot=tabs-trigger-wrapper]:hover:not(:has([data-selected])){background-color:#ff630014!important}
+:root body :is(#review-panel,#bottom-panel) [data-slot=tabs-trigger][data-selected]{color:#e05600!important}
+[data-component=icon-button-v2][data-variant=ghost-muted]:is(:hover,:active,[data-expanded],[data-state=pressed]):not(:disabled){color:#ff6300!important}
+.settings-nav-groups [data-slot=tabs-v2-trigger-wrapper]:has([data-selected]){background:#ff630024!important}
+.settings-nav-groups [data-slot=tabs-v2-trigger-wrapper]:not(:has([data-selected])):hover{background:#ff630014!important}
+.settings-nav-groups [data-slot=tabs-v2-trigger-wrapper]:has([data-selected]) [data-slot=tabs-v2-trigger]{color:#d95200!important}
+[role=group][aria-labelledby]:not([data-kind=working])>:first-child>:is(button[aria-expanded],div[id]),[role=group][aria-labelledby]:not([data-kind=working])>:first-child :is(button[aria-expanded],div[id]){color:#d95200!important}
+[role=group][aria-labelledby]:not([data-kind=working])>:first-child button[aria-expanded]:hover{color:#ff6300!important}
+[data-slot=project-avatar-surface][data-variant=gray]{--project-avatar-bg: #FF6300 !important;--project-avatar-border: #D95200 !important}
