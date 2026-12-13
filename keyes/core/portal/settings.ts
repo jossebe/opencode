@@ -55,6 +55,14 @@ export const Plugin = define({
             Effect.provide(services),
             Effect.orDie,
           ),
+        // Relit tout de suite les agents et les skills du Portal (bouton « Actualiser » des réglages).
+        refresh: () =>
+          Effect.gen(function* () {
+            const all = [...KeyesPortal.registrations.agents, ...KeyesPortal.registrations.skills]
+            yield* Effect.forEach(all, (registration) => registration.refresh, { discard: true })
+            yield* changed.emit
+            return { ok: true }
+          }),
         setPortal: (input) =>
           Effect.gen(function* () {
             if (!KeyesPortal.validUrl(input.url)) return { ok: false, error: "invalid-url" as const }

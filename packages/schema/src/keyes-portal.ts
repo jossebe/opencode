@@ -48,6 +48,10 @@ export const Definition = Rpc.define({
       ),
       output: Schema.toStandardSchemaV1(Schema.Struct({ ok: Schema.Boolean })),
     },
+    refresh: {
+      input: Schema.toStandardSchemaV1(Schema.Struct({})),
+      output: Schema.toStandardSchemaV1(Schema.Struct({ ok: Schema.Boolean })),
+    },
     setPortal: {
       input: Schema.toStandardSchemaV1(Schema.Struct({ url: Schema.String, dev: Schema.Boolean })),
       output: Schema.toStandardSchemaV1(

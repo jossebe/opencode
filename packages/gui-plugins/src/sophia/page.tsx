@@ -22,6 +22,7 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
   // Adresse en cours de saisie; `undefined` tant que l'utilisateur n'a rien tapé (le champ montre l'adresse utilisée).
   const [draft, setDraft] = createSignal<string | undefined>(undefined)
   const [urlError, setUrlError] = createSignal(false)
+  const [refreshing, setRefreshing] = createSignal(false)
   const controller = new AbortController()
 
   onCleanup(() => controller.abort())
@@ -110,6 +111,26 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
       })
   }
 
+  const refresh = () => {
+    const client = rpc()
+
+    if (!client) {
+      setFailed(true)
+
+      return
+    }
+
+    setFailed(false)
+    setRefreshing(true)
+    void client
+      .refresh({}, { signal: controller.signal })
+      .then(() => load())
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true)
+      })
+      .finally(() => setRefreshing(false))
+  }
+
   const portalSection = (both: Both) => {
     // Une adresse égale à celle par défaut n'est pas enregistrée: l'application suivra les changements de défaut.
     const target = () => {
@@ -160,6 +181,15 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
             </div>
           }
         />
+        <ui.SettingsRow
+          id="sophia-portal-refresh"
+          title={ctx.t("portal.refresh")}
+          description={ctx.t("portal.refresh.description")}
+        >
+          <ui.Button size="small" disabled={refreshing()} onClick={refresh}>
+            {ctx.t(refreshing() ? "portal.refreshing" : "portal.refresh.action")}
+          </ui.Button>
+        </ui.SettingsRow>
         <ui.SettingsRow id="sophia-portal-dev" title={ctx.t("portal.dev")} description={ctx.t("portal.dev.description")}>
           <ui.Switch
             label={ctx.t("portal.dev")}
