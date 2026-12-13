@@ -86,7 +86,8 @@ variables `SOPHIA_PORTAL_URL`, `SOPHIA_PORTAL_AGENTS_STATUS` et `SOPHIA_PORTAL_S
 - `agents.status`: `PUBLISHED` (défaut) ou `DEV` (publiés + en développement). C'est le toggle publié / développement.
 - `agents.builtin`: agents d'origine d'OpenCode que l'utilisateur peut désactiver (Build et Plan par défaut), avec leur libellé. Ils sont actifs tant que l'utilisateur ne les désactive pas, et se règlent dans la section « Agents de base d'OpenCode » de l'écran de réglages.
 - `agents.fallback`: agents embarqués retirés quand le Portal répond sans les lister.
-- `refreshMinutes`, `offlineTtlDays`, `portalMayAllow`, `credentialFrom`, `url`.
+- `url`: adresse du Sophia Portal. Défaut: `https://sophia-portal.ai.nrb.be` (production). Pour l'environnement de développement: `https://sophia-portal.dev.ai.nrb.be`.
+- `refreshMinutes`, `offlineTtlDays`, `portalMayAllow`, `credentialFrom`.
 
 ## Désactivation par l'utilisateur
 

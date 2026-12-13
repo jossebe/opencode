@@ -35,7 +35,7 @@ export type Settings = {
 }
 
 export const defaults: Settings = {
-  url: "https://sophia-portal.dev.ai.nrb.be",
+  url: "https://sophia-portal.ai.nrb.be",
   credentialFrom: "sophia",
   agents: { status: "PUBLISHED", fallback: [], builtin: { build: "Build", plan: "Plan" } },
   skills: { status: "PUBLISHED" },
