@@ -70,6 +70,12 @@ await patch("packages/gui-plugins/src/main.ts", [
   { from: `  "mcp-app": mcpApp,\n`, to: `  "mcp-app": mcpApp,\n  sophia,\n` },
 ])
 
+// Le guide des plugins intégrés reproduit ces deux listes; `bun run lint` (hook pre-push) exige qu'il reste identique.
+await patch("packages/gui-plugins/README.md", [
+  { from: `  "mcp-app": { ...mcpApp, windowEntry: eager(mcpAppRenderer) },\n`, to: `  "mcp-app": { ...mcpApp, windowEntry: eager(mcpAppRenderer) },\n  sophia: { ...sophia, windowEntry: eager(sophiaRenderer) },\n` },
+  { from: `  "mcp-app": mcpApp,\n`, to: `  "mcp-app": mcpApp,\n  sophia,\n` },
+])
+
 // Fournisseur Sophia dans la liste des fournisseurs internes.
 await patch("packages/core/src/plugin/provider.ts", [
   {
