@@ -72,3 +72,10 @@ Si `apply.ts` dit qu'une ancre est introuvable, le fichier amont nommé a chang�
 - Thème KEYES par défaut (couleurs de `theme/keyes-desktop.json` fusionnées dans le thème `oc-2`, accents dans `theme/keyes.css`). `theme/keyes-tui.json` est le thème terminal, non branché.
 - Logo SophIA statique sur la page de nouvelle session (`app/sophia-wordmark.tsx`), à la place du logo animé « opencode ».
 - Sophia reste toujours connectable par clé (`keepIntegration` dans le plugin de fournisseur local) et la liste « Connecter un fournisseur » est limitée à Sophia (`integration.connect` dans `config/opencode.json`).
+
+## Sophia Portal (agents et skills)
+
+Deux plugins (`keyes/core/portal/`, copiés dans `packages/core/src/plugin/portal/` par `apply.ts`) chargent les agents et
+skills publiés depuis le Sophia Portal. Les droits sont décidés par le Portal. Contrat d'API: `keyes/portal/API.md`.
+Réglages: `keyes/config/portal.json` (dont `agents.status` = `PUBLISHED` ou `DEV`). Test sans Portal:
+`MOCK_KEY=une-cle bun keyes/portal/mock-server.ts`, puis `SOPHIA_PORTAL_URL=http://localhost:4010`.

@@ -17,12 +17,18 @@ const abs = (...parts: string[]) => path.join(root, ...parts)
 
 await cp(abs("keyes/ui/sophia-wordmark.tsx"), abs("packages/ui/src/components/sophia-wordmark.tsx"))
 await cp(abs("keyes/core/sophia.ts"), abs("packages/core/src/plugin/provider/sophia.ts"))
+await mkdir(abs("packages/core/src/plugin/portal"), { recursive: true })
+await cp(abs("keyes/core/portal"), abs("packages/core/src/plugin/portal"), { recursive: true })
+await cp(abs("keyes/schema/keyes-portal.ts"), abs("packages/schema/src/keyes-portal.ts"))
+await mkdir(abs("packages/gui-plugins/src/sophia"), { recursive: true })
+await cp(abs("keyes/gui/sophia"), abs("packages/gui-plugins/src/sophia"), { recursive: true })
 await writeFile(
   abs("packages/desktop/src/main/keyes.ts"),
   (await readFile(abs("keyes/desktop/keyes.ts"), "utf8")).replaceAll("__PRODUCT_NAME__", brand.productName),
 )
 await mkdir(abs("packages/desktop/resources/keyes"), { recursive: true })
 await cp(abs("keyes/config/opencode.json"), abs("packages/desktop/resources/keyes/opencode.json"))
+await cp(abs("keyes/config/portal.json"), abs("packages/desktop/resources/keyes/portal.json"))
 await cp(abs("keyes/icons"), abs("packages/desktop/icons/prod"), { recursive: true })
 
 // ---- 2. Retouches minimales de fichiers amont --------------------------------------------------------------------
@@ -41,6 +47,28 @@ async function patch(file: string, edits: Edit[]) {
   }
   await writeFile(target, text)
 }
+
+// Plugins du Sophia Portal (agents et skills), exécutés après la config pour que le Portal et les préférences priment.
+await patch("packages/core/src/plugin/internal.ts", [
+  {
+    from: `import { AgentPlugin } from "./agent.js"\n`,
+    to: `import { AgentPlugin } from "./agent.js"\nimport { KeyesPortalAgents } from "./portal/agents.js"\nimport { KeyesPortalSkills } from "./portal/skills.js"\nimport { KeyesPortalSettings } from "./portal/settings.js"\n`,
+  },
+  {
+    from: `  ConfigSkillPlugin.Plugin,\n  McpSkillPlugin.Plugin,\n`,
+    to: `  ConfigSkillPlugin.Plugin,\n  McpSkillPlugin.Plugin,\n  KeyesPortalAgents.Plugin,\n  KeyesPortalSkills.Plugin,\n  KeyesPortalSettings.Plugin,\n`,
+  },
+])
+
+// Page de réglages SophIA (agents et skills): plugin d'interface intégré, déclaré côté fenêtre et côté principal.
+await patch("packages/gui-plugins/src/renderer.ts", [
+  { from: `import goal from "./goal"\n`, to: `import goal from "./goal"\nimport sophia from "./sophia"\nimport sophiaRenderer from "./sophia/renderer"\n` },
+  { from: `  "mcp-app": { ...mcpApp, windowEntry: eager(mcpAppRenderer) },\n`, to: `  "mcp-app": { ...mcpApp, windowEntry: eager(mcpAppRenderer) },\n  sophia: { ...sophia, windowEntry: eager(sophiaRenderer) },\n` },
+])
+await patch("packages/gui-plugins/src/main.ts", [
+  { from: `import goal from "./goal"\n`, to: `import goal from "./goal"\nimport sophia from "./sophia"\n` },
+  { from: `  "mcp-app": mcpApp,\n`, to: `  "mcp-app": mcpApp,\n  sophia,\n` },
+])
 
 // Fournisseur Sophia dans la liste des fournisseurs internes.
 await patch("packages/core/src/plugin/provider.ts", [

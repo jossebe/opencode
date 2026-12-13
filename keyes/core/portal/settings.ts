@@ -1,0 +1,75 @@
+// Plugin "réglages" du Sophia Portal: répond à l'écran de réglages SophIA (catalogue, activation d'un agent ou d'un skill).
+export * as KeyesPortalSettings from "./settings.js"
+
+import { define } from "@opencode/plugin/effect/plugin"
+import { KeyesPortalRpc } from "@opencode/schema/keyes-portal"
+import { FSUtil } from "@opencode/util/fs-util"
+import { Global } from "@opencode/util/global"
+import { Effect } from "effect"
+import { KeyesPortal } from "./portal.js"
+
+export const Plugin = define({
+  id: "keyes.portal.settings",
+  effect: Effect.fn(function* (ctx) {
+    const services = yield* Effect.context<FSUtil.Service | Global.Service>()
+
+    const view = (kind: "agents" | "skills") => {
+      const snapshot = [...KeyesPortal.registrations[kind]][0]?.snapshot()
+      return {
+        source: snapshot?.source ?? "none",
+        status: snapshot?.status ?? "PUBLISHED",
+        items: (snapshot?.items ?? []).map((item) => ({
+          id: item.id,
+          name: item.name,
+          description: item.description,
+          required: item.required,
+          status: item.status,
+          enabled: item.required || !snapshot?.disabled.includes(item.id),
+        })),
+      }
+    }
+
+    const changed = { emit: Effect.void as Effect.Effect<void> }
+
+    // Agents d'origine d'OpenCode (Build, Plan…): l'utilisateur choisit de les garder ou non.
+    const builtin = () => {
+      const snapshot = [...KeyesPortal.registrations.agents][0]?.snapshot()
+      return (snapshot?.builtin ?? []).map((item) => ({
+        id: item.id,
+        name: item.name,
+        required: false,
+        enabled: !snapshot?.disabled.includes(item.id),
+      }))
+    }
+
+    const rpc = yield* ctx.rpc
+      .register(KeyesPortalRpc.Definition, {
+        catalog: () => Effect.succeed({ agents: view("agents"), skills: view("skills"), builtin: builtin() }),
+        setEnabled: (input) =>
+          Effect.gen(function* () {
+            const kind = input.kind === "agent" ? "agents" : "skills"
+            // Un élément imposé par le Portal ne se désactive pas.
+            if (!input.enabled && view(kind).items.some((item) => item.id === input.id && item.required))
+              return { ok: false }
+            yield* KeyesPortal.setEnabled(input.kind, input.id, input.enabled)
+            yield* Effect.forEach(KeyesPortal.registrations[kind], (registration) => registration.refresh, {
+              discard: true,
+            })
+            yield* changed.emit
+            return { ok: true }
+          }).pipe(
+            Effect.provide(services),
+            Effect.catch(() => Effect.succeed({ ok: false })),
+          ),
+      })
+      .pipe(Effect.orDie)
+    changed.emit = rpc.events.emit("changed", {}).pipe(Effect.ignore)
+
+    // Les autres fenêtres ouvertes suivent un changement fait ailleurs (rafraîchissement périodique compris).
+    yield* Effect.forever(
+      Effect.sleep("30 seconds").pipe(
+        Effect.andThen(changed.emit),
+      ),
+    ).pipe(Effect.forkScoped({ startImmediately: true }))
+  }),
+})

@@ -1,0 +1,15 @@
+{
+  "url": "https://sophia-portal.dev.ai.nrb.be",
+  "credentialFrom": "sophia",
+  "agents": {
+    "status": "PUBLISHED",
+    "fallback": ["finance", "rh", "business-review"],
+    "builtin": { "build": "Build", "plan": "Plan" }
+  },
+  "skills": {
+    "status": "PUBLISHED"
+  },
+  "refreshMinutes": 10,
+  "offlineTtlDays": 7,
+  "portalMayAllow": false
+}

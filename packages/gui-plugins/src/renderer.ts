@@ -28,6 +28,8 @@ import microsoftOfficeRenderer from "./microsoft-office/renderer"
 import sources from "./sources"
 import sourcesRenderer from "./sources/renderer"
 import goal from "./goal"
+import sophia from "./sophia"
+import sophiaRenderer from "./sophia/renderer"
 import mcpApp from "./mcp-app"
 import goalRenderer from "./goal/renderer"
 import mcpAppRenderer from "./mcp-app/renderer"
@@ -55,4 +57,5 @@ export const builtins = compose({
   sources: { ...sources, windowEntry: eager(sourcesRenderer) },
   goal: { ...goal, windowEntry: eager(goalRenderer) },
   "mcp-app": { ...mcpApp, windowEntry: eager(mcpAppRenderer) },
+  sophia: { ...sophia, windowEntry: eager(sophiaRenderer) },
 })

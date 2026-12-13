@@ -17,4 +17,7 @@ if (app.isPackaged) {
 
   // Configuration d'entreprise: Sophia, liste blanche des fournisseurs, permissions, agents métier.
   process.env.OPENCODE_CONFIG = path.join(process.resourcesPath, "keyes", "opencode.json")
+
+  // Réglages du Sophia Portal (agents et skills): statut publié ou développement, durée hors-ligne, etc.
+  process.env.KEYES_PORTAL_CONFIG = path.join(process.resourcesPath, "keyes", "portal.json")
 }
