@@ -4,7 +4,7 @@
 // le script s'arrête en nommant le fichier à regarder.
 //
 // Usage (depuis la racine du dépôt): bun keyes/apply.ts
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises"
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 
 const here = import.meta.dir
@@ -20,7 +20,8 @@ await cp(abs("keyes/core/sophia.ts"), abs("packages/core/src/plugin/provider/sop
 await mkdir(abs("packages/core/src/plugin/portal"), { recursive: true })
 await cp(abs("keyes/core/portal"), abs("packages/core/src/plugin/portal"), { recursive: true })
 await cp(abs("keyes/schema/keyes-portal.ts"), abs("packages/schema/src/keyes-portal.ts"))
-await cp(abs("keyes/app/connection-watch.ts"), abs("packages/app/src/providers/connect/connection-watch.ts"))
+await rm(abs("packages/app/src/providers/connect/connection-watch.ts"), { force: true })
+await cp(abs("keyes/app/connection-watch.tsx"), abs("packages/app/src/providers/connect/connection-watch.tsx"))
 await mkdir(abs("packages/gui-plugins/src/sophia"), { recursive: true })
 await cp(abs("keyes/gui/sophia"), abs("packages/gui-plugins/src/sophia"), { recursive: true })
 await writeFile(
@@ -184,12 +185,16 @@ await patch("packages/app/src/settings/providers/providers.tsx", [
 ])
 
 // Suivi global de la connexion Sophia: message à la perte de la passerelle et à son retour.
+// Le cadre de l'application est hors du contexte du serveur: le composant s'y place lui-même (voir connection-watch.tsx).
 await patch("packages/app/src/shell/shell.tsx", [
   {
     from: `import { createTipToasts } from "@/tips/model"\n`,
-    to: `import { createTipToasts } from "@/tips/model"\nimport { createConnectionWatch } from "@/providers/connect/connection-watch"\n`,
+    to: `import { createTipToasts } from "@/tips/model"\nimport { ConnectionWatch } from "@/providers/connect/connection-watch"\n`,
   },
-  { from: `  createTipToasts()\n`, to: `  createTipToasts()\n  createConnectionWatch([${JSON.stringify(brand.provider.id)}])\n` },
+  {
+    from: `      <ToastRegion />\n      <UploadToastHost />\n`,
+    to: `      <ToastRegion />\n      <UploadToastHost />\n      <ConnectionWatch ids={[${JSON.stringify(brand.provider.id)}]} />\n`,
+  },
 ])
 
 // Toast de connexion: une clé est enregistrée sans être vérifiée. Si aucun modèle n'est encore disponible, on attend

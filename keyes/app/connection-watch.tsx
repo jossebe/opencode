@@ -1,7 +1,9 @@
 // Fork KEYES (keyes/app/connection-watch.ts, copié par keyes/apply.ts dans packages/app/src/providers/connect/).
 // Suit l'état des connexions des fournisseurs listés et l'annonce: passerelle perdue (VPN coupé, clé refusée), puis de
 // nouveau disponible. L'état vient du serveur (problème signalé sur la connexion par le plugin du fournisseur).
-import { createEffect, onCleanup } from "solid-js"
+import { createEffect, createMemo, onCleanup, Show } from "solid-js"
+import { ServerProvider } from "@/runtime/server/current"
+import { useServers } from "@/runtime/server/registry"
 import { useIntegrations } from "@/providers/catalog/integrations"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData } from "@/runtime/server/current"
@@ -67,4 +69,29 @@ export function createConnectionWatch(ids: readonly string[]) {
   }, 15_000)
 
   onCleanup(() => clearInterval(timer))
+}
+
+/**
+ * Le suivi, placé dans le contexte du serveur courant. Le cadre de l'application est hors de tout contexte de serveur
+ * (comme l'accueil): le composant se place lui-même sous un `ServerProvider`, et ne rend rien.
+ */
+export function ConnectionWatch(props: { readonly ids: readonly string[] }) {
+  const servers = useServers()
+  const server = createMemo(() => servers.list.find(servers.current))
+
+  return (
+    <Show when={server()} keyed>
+      {(conn) => (
+        <ServerProvider conn={conn}>
+          <Watch ids={props.ids} />
+        </ServerProvider>
+      )}
+    </Show>
+  )
+}
+
+function Watch(props: { readonly ids: readonly string[] }) {
+  createConnectionWatch(props.ids)
+
+  return null
 }
