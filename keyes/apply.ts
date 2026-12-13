@@ -91,7 +91,7 @@ await patch("packages/core/src/plugin/provider.ts", [
 await patch("packages/core/src/plugin/provider/local.ts", [
   {
     from: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n}) {`,
-    to: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n  readonly keepIntegration?: boolean\n  readonly keyEnv?: string\n}) {`,
+    to: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n  readonly keepIntegration?: boolean\n  readonly keyEnv?: string\n  readonly describeError?: (cause: unknown) => string\n}) {`,
   },
   {
     from: `          if (loaded.models.length === 0 || loaded.connected) return\n          integrations.remove`,
@@ -121,6 +121,45 @@ await patch("packages/core/src/plugin/provider/local.ts", [
   {
     from: `|| !current.explicit || loaded.failing`,
     to: `|| (!current.explicit && !input.keepIntegration) || loaded.failing`,
+  },
+  // La clé est enregistrée sans vérification: le résultat de la découverte (passerelle injoignable, clé refusée)
+  // est reporté sur la connexion, que la page des fournisseurs affiche à la place de « Connecté ».
+  {
+    from: `        const attempt = Effect.suspend(() => {\n`,
+    to: `        const reported = { message: undefined as string | undefined }
+        const report = (message: string | undefined) =>
+          Effect.gen(function* () {
+            if (!input.describeError || reported.message === message) return
+            const active = yield* activeCredential(ctx, input.providerID)
+            if (!active.connection) return
+            reported.message = message
+            yield* ctx.integration.connection.status({
+              integrationID: input.providerID,
+              connection: active.connection,
+              status: message ? { status: "needs_auth", message } : undefined,
+            })
+          }).pipe(Effect.ignore)
+        const attempt = Effect.suspend(() => {\n`,
+  },
+  {
+    from: `          return refresh().pipe(\n            Effect.catch((cause) => {\n`,
+    to: `          return refresh().pipe(\n            Effect.tapError((cause) => report(input.describeError?.(cause))),\n            Effect.catch((cause) => {\n`,
+  },
+  {
+    from: `          const result = yield* discover()\n          loaded.failing = false\n`,
+    to: `          const result = yield* discover()\n          loaded.failing = false\n          if (result?.models) yield* report(undefined)\n`,
+  },
+])
+
+// Page des fournisseurs: le message du problème de connexion s'affiche en clair (et non « Connexion requise »).
+await patch("packages/app/src/settings/providers/providers.tsx", [
+  {
+    from: `                              onClick={() => connect(item.id)}
+                            >
+                              {language.t("dialog.provider.needsSignIn")}`,
+    to: `                              onClick={() => connect(item.id)}
+                            >
+                              {status().message || language.t("dialog.provider.needsSignIn")}`,
   },
 ])
 

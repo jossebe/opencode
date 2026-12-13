@@ -85,19 +85,54 @@ export function merge(base: Settings, input: unknown): Settings {
  */
 export const loadSettings = Effect.fn("KeyesPortal.settings")(function* () {
   const fs = yield* FSUtil.Service
-  const global = yield* Global.Service
   const read = (file: string | undefined) =>
     file ? fs.readJson(file).pipe(Effect.orElseSucceed(() => undefined)) : Effect.succeed(undefined)
-  let settings = merge(defaults, yield* read(process.env.KEYES_PORTAL_CONFIG))
-  settings = merge(settings, yield* read(path.join(global.config, "keyes-portal.json")))
+  const base = merge(defaults, yield* read(process.env.KEYES_PORTAL_CONFIG))
+  const user = yield* read(yield* userSettingsFile())
   const env = process.env
-  settings = merge(settings, {
+  const settings = merge(merge(base, user), {
     url: env.SOPHIA_PORTAL_URL,
     agents: { status: env.SOPHIA_PORTAL_AGENTS_STATUS },
     skills: { status: env.SOPHIA_PORTAL_SKILLS_STATUS },
   })
-  return settings
+  return { ...settings, defaultUrl: base.url }
 })
+
+/** Fichier des réglages propres à l'utilisateur, écrit par l'écran « Agents SophIA ». */
+export const userSettingsFile = Effect.fn("KeyesPortal.userSettingsFile")(function* () {
+  return path.join((yield* Global.Service).config, "keyes-portal.json")
+})
+
+/**
+ * Enregistre l'adresse du Portal et le mode (publiés ou publiés + développement) choisis par l'utilisateur.
+ * Une adresse vide revient à l'adresse par défaut. Les autres clés du fichier sont conservées.
+ */
+export const saveUserSettings = Effect.fn("KeyesPortal.saveUserSettings")(function* (input: {
+  readonly url: string
+  readonly dev: boolean
+}) {
+  const fs = yield* FSUtil.Service
+  const file = yield* userSettingsFile()
+  const current = record(yield* fs.readJson(file).pipe(Effect.orElseSucceed(() => undefined))) ?? {}
+  const url = input.url.trim().replace(/\/+$/, "")
+  const { url: _previous, ...rest } = current
+  const status = input.dev ? "DEV" : "PUBLISHED"
+  yield* fs.writeJson(file, {
+    ...rest,
+    ...(url ? { url } : {}),
+    agents: { ...record(current.agents), status },
+    skills: { ...record(current.skills), status },
+  })
+})
+
+/** Adresse http(s) valide, ou vide (adresse par défaut). */
+export const validUrl = (value: string) => {
+  const url = value.trim()
+  if (!url) return true
+  if (!URL.canParse(url)) return false
+  const protocol = new URL(url).protocol
+  return protocol === "http:" || protocol === "https:"
+}
 
 // ---- Préférences utilisateur (activation / désactivation) ----
 
@@ -189,18 +224,18 @@ const timeout = "15 seconds"
 type Reply = { readonly ok: true; readonly body: unknown } | { readonly ok: false; readonly reason: string; readonly status?: number }
 
 /** Client du Portal, authentifié par la clé de l'intégration `credentialFrom` (Bearer). Ne lève jamais d'erreur. */
-export const make = Effect.fn("KeyesPortal.make")(function* (ctx: Context, settings: Settings) {
+export const make = Effect.fn("KeyesPortal.make")(function* (ctx: Context, current: () => Settings) {
   const http = yield* HttpClient.HttpClient
 
   const token = Effect.fn("KeyesPortal.token")(function* () {
-    const active = yield* activeCredential(ctx, settings.credentialFrom)
+    const active = yield* activeCredential(ctx, current().credentialFrom)
     return active.credential?.type === "key" ? active.credential.key : undefined
   })
 
   const get = Effect.fn("KeyesPortal.get")(function* (route: string, query?: Record<string, string>) {
     const key = yield* token()
     if (!key) return { ok: false, reason: "no-key" } satisfies Reply
-    const url = new URL(`${settings.url}${route}`)
+    const url = new URL(`${current().url}${route}`)
     for (const [name, value] of Object.entries(query ?? {})) url.searchParams.set(name, value)
     const request = HttpClientRequest.get(url.toString()).pipe(
       HttpClientRequest.acceptJson,
@@ -230,7 +265,7 @@ export const make = Effect.fn("KeyesPortal.make")(function* (ctx: Context, setti
       const body = result.body
       const list = Array.isArray(body) ? body : record(body)?.items
       if (Array.isArray(list)) {
-        yield* writeCache(`${kind}:${status}`, { fetchedAt: Date.now(), status, items: list })
+        yield* writeCache(`${kind}:${status}:${current().url}`, { fetchedAt: Date.now(), status, items: list })
         return { source: "portal", items: list.flatMap((item) => parse(item) ?? []) } as Catalog<T>
       }
       return yield* fallback(kind, status, parse, "invalid-response")
@@ -247,8 +282,9 @@ export const make = Effect.fn("KeyesPortal.make")(function* (ctx: Context, setti
     parse: (item: unknown) => T | undefined,
     reason: string,
   ) {
-    const cached = (yield* readCache())[`${kind}:${status}`]
-    const fresh = cached && cached.status === status && Date.now() - cached.fetchedAt < settings.offlineTtlDays * 86_400_000
+    // Le cache est propre à chaque adresse: celui d'un Portal de test ne sert jamais pour la production.
+    const cached = (yield* readCache())[`${kind}:${status}:${current().url}`]
+    const fresh = cached && cached.status === status && Date.now() - cached.fetchedAt < current().offlineTtlDays * 86_400_000
     if (!cached || !fresh) return { source: "none", items: [], reason } as Catalog<T>
     return { source: "cache", items: cached.items.flatMap((item) => parse(item) ?? []), reason } as Catalog<T>
   })
@@ -263,7 +299,7 @@ export const make = Effect.fn("KeyesPortal.make")(function* (ctx: Context, setti
     return found.source === "cache" ? found : undefined
   })
 
-  return { settings, get, catalog, cached }
+  return { get, catalog, cached }
 })
 
 export type Client = Effect.Success<ReturnType<typeof make>>

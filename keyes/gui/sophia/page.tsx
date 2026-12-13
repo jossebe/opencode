@@ -6,6 +6,7 @@ import type definition from "./index"
 type Catalog = typeof KeyesPortalRpc.Catalog.Type
 
 type Both = {
+  readonly portal: typeof KeyesPortalRpc.Portal.Type
   readonly agents: Catalog
   readonly skills: Catalog
   readonly builtin: Catalog["items"]
@@ -18,6 +19,9 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
   // `undefined` tant que le moteur n'a pas répondu, `null` s'il est injoignable.
   const [catalog, setCatalog] = createSignal<Both | null | undefined>(undefined)
   const [failed, setFailed] = createSignal(false)
+  // Adresse en cours de saisie; `undefined` tant que l'utilisateur n'a rien tapé (le champ montre l'adresse utilisée).
+  const [draft, setDraft] = createSignal<string | undefined>(undefined)
+  const [urlError, setUrlError] = createSignal(false)
   const controller = new AbortController()
 
   onCleanup(() => controller.abort())
@@ -76,6 +80,91 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
       })
   }
 
+  const savePortal = (url: string, dev: boolean) => {
+    setUrlError(false)
+
+    const client = rpc()
+
+    if (!client) {
+      setFailed(true)
+
+      return
+    }
+
+    void client
+      .setPortal({ url, dev }, { signal: controller.signal })
+      .then((result) => {
+        if (result.error === "invalid-url") {
+          setUrlError(true)
+
+          return
+        }
+
+        if (!result.ok) setFailed(true)
+
+        setDraft(undefined)
+        load()
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true)
+      })
+  }
+
+  const portalSection = (both: Both) => {
+    // Une adresse égale à celle par défaut n'est pas enregistrée: l'application suivra les changements de défaut.
+    const target = () => {
+      const value = (draft() ?? both.portal.url).trim().replace(/\/+$/, "")
+
+      return value === both.portal.defaultUrl ? "" : value
+    }
+
+    return (
+      <ui.SettingsSection
+        title={ctx.t("portal.title")}
+        footer={
+          <Show when={urlError()}>
+            <p class="text-text-danger-base" role="alert">
+              {ctx.t("portal.invalid")}
+            </p>
+          </Show>
+        }
+      >
+        <ui.SettingsRow
+          id="sophia-portal-url"
+          title={ctx.t("portal.url")}
+          description={ctx.t("portal.url.description", { url: both.portal.defaultUrl })}
+        >
+          <div class="flex items-center gap-2">
+            <ui.TextInput
+              type="url"
+              label={ctx.t("portal.url")}
+              value={draft() ?? both.portal.url}
+              invalid={urlError()}
+              onInput={setDraft}
+              onSubmit={() => savePortal(target(), both.portal.dev)}
+            />
+            <ui.Button size="small" onClick={() => savePortal(target(), both.portal.dev)}>
+              {ctx.t("portal.save")}
+            </ui.Button>
+            <Show when={both.portal.url !== both.portal.defaultUrl}>
+              <ui.Button size="small" variant="ghost" onClick={() => savePortal("", both.portal.dev)}>
+                {ctx.t("portal.reset")}
+              </ui.Button>
+            </Show>
+          </div>
+        </ui.SettingsRow>
+        <ui.SettingsRow id="sophia-portal-dev" title={ctx.t("portal.dev")} description={ctx.t("portal.dev.description")}>
+          <ui.Switch
+            label={ctx.t("portal.dev")}
+            hideLabel
+            checked={both.portal.dev}
+            onChange={(dev) => savePortal(both.portal.url === both.portal.defaultUrl ? "" : both.portal.url, dev)}
+          />
+        </ui.SettingsRow>
+      </ui.SettingsSection>
+    )
+  }
+
   const section = (kind: "agent" | "skill", list: Catalog, title: string, empty: string) => (
     <ui.SettingsSection
       title={title}
@@ -124,6 +213,7 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
         <Show when={catalog()}>
           {(both) => (
             <>
+              {portalSection(both())}
               <Show when={failed()}>
                 <p class="text-text-danger-base" role="alert">
                   {ctx.t("error")}

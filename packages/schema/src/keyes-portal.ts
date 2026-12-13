@@ -26,18 +26,33 @@ export const Catalog = Schema.Struct({
   items: Schema.Array(Entry),
 })
 
+export const Portal = Schema.Struct({
+  /** Adresse utilisée. */
+  url: Schema.String,
+  /** Adresse par défaut de l'application (embarquée). */
+  defaultUrl: Schema.String,
+  /** Agents et skills en développement inclus (mode DEV). */
+  dev: Schema.Boolean,
+})
+
 export const Definition = Rpc.define({
   id: "keyes.portal",
   methods: {
     catalog: {
       input: Schema.toStandardSchemaV1(Schema.Struct({})),
-      output: Schema.toStandardSchemaV1(Schema.Struct({ agents: Catalog, skills: Catalog, builtin: Schema.Array(Entry) })),
+      output: Schema.toStandardSchemaV1(Schema.Struct({ portal: Portal, agents: Catalog, skills: Catalog, builtin: Schema.Array(Entry) })),
     },
     setEnabled: {
       input: Schema.toStandardSchemaV1(
         Schema.Struct({ kind: Schema.Literals(["agent", "skill"]), id: Schema.String, enabled: Schema.Boolean }),
       ),
       output: Schema.toStandardSchemaV1(Schema.Struct({ ok: Schema.Boolean })),
+    },
+    setPortal: {
+      input: Schema.toStandardSchemaV1(Schema.Struct({ url: Schema.String, dev: Schema.Boolean })),
+      output: Schema.toStandardSchemaV1(
+        Schema.Struct({ ok: Schema.Boolean, error: optional(Schema.Literals(["invalid-url", "failed"])) }),
+      ),
     },
   },
   events: {

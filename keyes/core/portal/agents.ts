@@ -27,8 +27,9 @@ type Item = {
 export const Plugin = define({
   id: "keyes.portal.agents",
   effect: Effect.fn(function* (ctx) {
-    const settings = yield* KeyesPortal.loadSettings()
-    const portal = yield* KeyesPortal.make(ctx, settings)
+    // Relu à chaque rafraîchissement: l'adresse et le mode choisis dans les réglages s'appliquent sans redémarrer.
+    const settings = { current: yield* KeyesPortal.loadSettings() }
+    const portal = yield* KeyesPortal.make(ctx, () => settings.current)
     const state = {
       catalog: { source: "none", items: [], reason: "not-loaded" } as KeyesPortal.Catalog<Item>,
       prefs: { disabledAgents: [], disabledSkills: [] } as KeyesPortal.Prefs,
@@ -36,7 +37,7 @@ export const Plugin = define({
     }
 
     // Cache d'abord: les agents du dernier catalogue s'affichent tout de suite, même sans réseau, puis le Portal fait foi.
-    state.catalog = (yield* portal.cached("agents", settings.agents.status, parse)) ?? state.catalog
+    state.catalog = (yield* portal.cached("agents", settings.current.agents.status, parse)) ?? state.catalog
     state.prefs = yield* KeyesPortal.readPrefs()
 
     yield* ctx.agent.transform((editor) => {
@@ -47,7 +48,7 @@ export const Plugin = define({
         (state.catalog.source === "none" && (state.catalog.reason === "http-401" || state.catalog.reason === "http-403"))
       const listed = new Set(state.catalog.items.map((item) => item.id))
       if (authoritative)
-        settings.agents.fallback.filter((id) => !listed.has(id)).forEach((id) => editor.remove(Agent.ID.make(id)))
+        settings.current.agents.fallback.filter((id) => !listed.has(id)).forEach((id) => editor.remove(Agent.ID.make(id)))
 
       const required = new Set(state.catalog.items.filter((item) => item.required).map((item) => item.id))
       state.prefs.disabledAgents
@@ -67,16 +68,17 @@ export const Plugin = define({
             if (item.system) agent.system = item.system
             // Le Portal restreint (ask, deny) mais n'élargit pas, sauf réglage explicite.
             agent.permissions.push(
-              ...item.permissions.filter((rule) => settings.portalMayAllow || rule.effect !== "allow"),
+              ...item.permissions.filter((rule) => settings.current.portalMayAllow || rule.effect !== "allow"),
             )
           }),
         )
     })
 
     const refresh = Effect.fn("KeyesPortalAgents.refresh")(function* () {
-      const catalog = yield* portal.catalog("agents", settings.agents.status, parse)
+      settings.current = yield* KeyesPortal.loadSettings()
+      const catalog = yield* portal.catalog("agents", settings.current.agents.status, parse)
       const prefs = yield* KeyesPortal.readPrefs()
-      const hash = JSON.stringify([catalog, prefs])
+      const hash = JSON.stringify([catalog, prefs, settings.current.url, settings.current.agents.status])
       if (hash === state.hash) return
       state.catalog = catalog
       state.prefs = prefs
@@ -88,10 +90,10 @@ export const Plugin = define({
     const registration: KeyesPortal.Registration = {
       snapshot: () => ({
         source: state.catalog.source,
-        status: settings.agents.status,
+        status: settings.current.agents.status,
         items: state.catalog.items,
         disabled: state.prefs.disabledAgents,
-        builtin: Object.entries(settings.agents.builtin).map(([id, name]) => ({ id, name, required: false })),
+        builtin: Object.entries(settings.current.agents.builtin).map(([id, name]) => ({ id, name, required: false })),
       }),
       refresh: refresh().pipe(Effect.ignore, Effect.provide(services)),
     }
@@ -100,7 +102,7 @@ export const Plugin = define({
 
     yield* refresh().pipe(
       Effect.ignore,
-      Effect.repeat(Schedule.spaced(Duration.minutes(settings.refreshMinutes))),
+      Effect.repeat(Schedule.spaced(Duration.minutes(settings.current.refreshMinutes))),
       Effect.forkScoped({ startImmediately: true }),
     )
   }),

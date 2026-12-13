@@ -44,7 +44,29 @@ export const Plugin = define({
 
     const rpc = yield* ctx.rpc
       .register(KeyesPortalRpc.Definition, {
-        catalog: () => Effect.succeed({ agents: view("agents"), skills: view("skills"), builtin: builtin() }),
+        catalog: () =>
+          KeyesPortal.loadSettings().pipe(
+            Effect.map((settings) => ({
+              portal: { url: settings.url, defaultUrl: settings.defaultUrl, dev: settings.agents.status === "DEV" },
+              agents: view("agents"),
+              skills: view("skills"),
+              builtin: builtin(),
+            })),
+            Effect.provide(services),
+            Effect.orDie,
+          ),
+        setPortal: (input) =>
+          Effect.gen(function* () {
+            if (!KeyesPortal.validUrl(input.url)) return { ok: false, error: "invalid-url" as const }
+            yield* KeyesPortal.saveUserSettings(input)
+            const all = [...KeyesPortal.registrations.agents, ...KeyesPortal.registrations.skills]
+            yield* Effect.forEach(all, (registration) => registration.refresh, { discard: true })
+            yield* changed.emit
+            return { ok: true }
+          }).pipe(
+            Effect.provide(services),
+            Effect.catch(() => Effect.succeed({ ok: false, error: "failed" as const })),
+          ),
         setEnabled: (input) =>
           Effect.gen(function* () {
             const kind = input.kind === "agent" ? "agents" : "skills"

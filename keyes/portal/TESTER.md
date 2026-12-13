@@ -20,26 +20,14 @@ Toute clé est acceptée: SophIA envoie la clé Sophia déjà saisie, que le ser
 
 ## 2. Pointer SophIA sur le serveur
 
-Créer le fichier `~/Library/Application Support/SophIA/config/opencode/keyes-portal.json`:
+Dans SophIA: Réglages > Agents SophIA > section « Sophia Portal ».
 
-```json
-{
-  "url": "http://localhost:4010",
-  "agents": { "status": "DEV" },
-  "refreshMinutes": 1
-}
-```
+- Adresse du Portal: `http://localhost:4010`, puis Enregistrer. Pris en compte immédiatement, sans redémarrer.
+- Agents en développement: activer pour voir aussi les agents DEV (si le droit DEV est coché sur la page du serveur).
 
-En une commande:
-
-```sh
-mkdir -p ~/Library/Application\ Support/SophIA/config/opencode && cat > ~/Library/Application\ Support/SophIA/config/opencode/keyes-portal.json <<'EOF'
-{ "url": "http://localhost:4010", "agents": { "status": "DEV" }, "refreshMinutes": 1 }
-EOF
-```
-
-`refreshMinutes: 1` fait relire le Portal chaque minute (10 minutes par défaut). Retirer `"agents"` pour le mode
-publié seul. Relancer SophIA après création ou modification du fichier.
+Le choix est enregistré dans `~/Library/Application Support/SophIA/config/opencode/keyes-portal.json`. On peut y
+ajouter `"refreshMinutes": 1` pour que SophIA relise le Portal chaque minute (10 minutes par défaut; un changement
+fait dans SophIA est, lui, appliqué tout de suite).
 
 ## 3. Ce qu'il faut vérifier
 
@@ -55,4 +43,4 @@ publié seul. Relancer SophIA après création ou modification du fichier.
 
 ## 4. Revenir au vrai Portal
 
-Supprimer `keyes-portal.json`: SophIA reprend l'adresse par défaut, `https://sophia-portal.ai.nrb.be`.
+Bouton « Par défaut » à côté de l'adresse: SophIA reprend `https://sophia-portal.ai.nrb.be`.

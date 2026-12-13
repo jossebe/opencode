@@ -26,8 +26,9 @@ type Detail = { readonly content: string; readonly files: Readonly<Record<string
 export const Plugin = define({
   id: "keyes.portal.skills",
   effect: Effect.fn(function* (ctx) {
-    const settings = yield* KeyesPortal.loadSettings()
-    const portal = yield* KeyesPortal.make(ctx, settings)
+    // Relu à chaque rafraîchissement: l'adresse et le mode choisis dans les réglages s'appliquent sans redémarrer.
+    const settings = { current: yield* KeyesPortal.loadSettings() }
+    const portal = yield* KeyesPortal.make(ctx, () => settings.current)
     const skills = yield* Skill.Service
     const state = {
       catalog: { source: "none", items: [], reason: "not-loaded" } as KeyesPortal.Catalog<Item>,
@@ -37,7 +38,7 @@ export const Plugin = define({
     const details = new Map<string, Detail>()
 
     // Cache d'abord: les skills du dernier catalogue sont listés tout de suite, même sans réseau, puis le Portal fait foi.
-    state.catalog = (yield* portal.cached("skills", settings.skills.status, parse)) ?? state.catalog
+    state.catalog = (yield* portal.cached("skills", settings.current.skills.status, parse)) ?? state.catalog
     state.prefs = yield* KeyesPortal.readPrefs()
 
     const detail = (item: Item, file: string) =>
@@ -92,9 +93,10 @@ export const Plugin = define({
     })
 
     const refresh = Effect.fn("KeyesPortalSkills.refresh")(function* () {
-      const catalog = yield* portal.catalog("skills", settings.skills.status, parse)
+      settings.current = yield* KeyesPortal.loadSettings()
+      const catalog = yield* portal.catalog("skills", settings.current.skills.status, parse)
       const prefs = yield* KeyesPortal.readPrefs()
-      const hash = JSON.stringify([catalog, prefs])
+      const hash = JSON.stringify([catalog, prefs, settings.current.url, settings.current.agents.status])
       if (hash === state.hash) return
       state.catalog = catalog
       state.prefs = prefs
@@ -106,7 +108,7 @@ export const Plugin = define({
     const registration: KeyesPortal.Registration = {
       snapshot: () => ({
         source: state.catalog.source,
-        status: settings.skills.status,
+        status: settings.current.skills.status,
         items: state.catalog.items,
         disabled: state.prefs.disabledSkills,
       }),
@@ -117,7 +119,7 @@ export const Plugin = define({
 
     yield* refresh().pipe(
       Effect.ignore,
-      Effect.repeat(Schedule.spaced(Duration.minutes(settings.refreshMinutes))),
+      Effect.repeat(Schedule.spaced(Duration.minutes(settings.current.refreshMinutes))),
       Effect.forkScoped({ startImmediately: true }),
     )
   }),

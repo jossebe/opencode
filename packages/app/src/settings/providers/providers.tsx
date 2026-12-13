@@ -563,7 +563,7 @@ export const SettingsProviders: Component<{
                               title={status().message}
                               onClick={() => connect(item.id)}
                             >
-                              {language.t("dialog.provider.needsSignIn")}
+                              {status().message || language.t("dialog.provider.needsSignIn")}
                             </Button>
                           )}
                         </Show>

@@ -37,6 +37,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
   readonly model: (item: NoInfer<Discovered>) => LocalModel
   readonly keepIntegration?: boolean
   readonly keyEnv?: string
+  readonly describeError?: (cause: unknown) => string
 }) {
   const discovery = new Map<string, { checked: number; apiKey?: string; models?: readonly Discovered[] }>()
   // One lock per endpoint, so an unresponsive host does not delay discovery of another.
@@ -138,6 +139,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
         const refresh = Effect.fn("LocalProviderPlugin.refresh")(function* () {
           const result = yield* discover()
           loaded.failing = false
+          if (result?.models) yield* report(undefined)
           if (!result?.models || result.source !== source.current) return
           const hash = JSON.stringify([result.connected, result.models])
           if (hash === loaded.hash) return
@@ -151,9 +153,23 @@ export function createLocalProviderPlugin<Discovered>(input: {
         // Keep the last successful inventory through transient outages instead of flickering model availability.
         // Only a configured endpoint is expected to answer, and it is reported once per outage.
         // A reload doesn't wait for the attempt in flight, so a failure for a replaced source is dropped.
+        const reported = { message: undefined as string | undefined }
+        const report = (message: string | undefined) =>
+          Effect.gen(function* () {
+            if (!input.describeError || reported.message === message) return
+            const active = yield* activeCredential(ctx, input.providerID)
+            if (!active.connection) return
+            reported.message = message
+            yield* ctx.integration.connection.status({
+              integrationID: input.providerID,
+              connection: active.connection,
+              status: message ? { status: "needs_auth", message } : undefined,
+            })
+          }).pipe(Effect.ignore)
         const attempt = Effect.suspend(() => {
           const current = source.current
           return refresh().pipe(
+            Effect.tapError((cause) => report(input.describeError?.(cause))),
             Effect.catch((cause) => {
               if (current !== source.current || (!current.explicit && !input.keepIntegration) || loaded.failing) return Effect.void
               loaded.failing = true
