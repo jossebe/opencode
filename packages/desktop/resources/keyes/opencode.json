@@ -27,6 +27,11 @@
       "action": "websearch.use",
       "resource": "*",
       "effect": "deny"
+    },
+    {
+      "action": "experimental.server.pair",
+      "resource": "*",
+      "effect": "deny"
     }
   ],
   "permissions": [

@@ -245,8 +245,6 @@ function RootSettings() {
             icon: pageIcons.servers,
             label: language.t(multiple() ? "settings.tab.servers" : pageLabels.servers),
           },
-          // Pairing is a built-in plugin page, but it belongs with Servers rather than with other plugins' pages.
-          ...pluginTabs((page) => page.id === "pairing"),
         ],
       },
       { items: pluginTabs((page) => !page.group && page.id !== "pairing") },

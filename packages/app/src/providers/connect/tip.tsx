@@ -2,7 +2,7 @@ import { useDialog } from "@opencode/ui/context/dialog"
 import { Icon } from "@opencode/ui/icon"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { Schema } from "effect"
-import { createMemo, createSignal, Show, type Accessor } from "solid-js"
+import { createEffect, createMemo, createSignal, Show, type Accessor } from "solid-js"
 import { useProviders } from "@/providers/catalog/providers"
 import type { ModelSelection } from "@/providers/models/selection"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -11,6 +11,8 @@ import { Persist, persisted } from "@/runtime/persistence/storage"
 import { createPresence } from "@/runtime/presence"
 
 const dismissalDuration = 30 * 24 * 60 * 60 * 1000
+
+let prompted = false
 
 export const ProviderTipSchema = Persistence.struct({
   dismissedAt: Schema.Finite,
@@ -62,6 +64,12 @@ export function ProviderTip(props: {
       ))
     })
   }
+
+  createEffect(() => {
+    if (!props.tip.visible() || prompted) return
+    prompted = true
+    open()
+  })
 
   const dismiss = () => {
     if (!props.tip.visible()) return

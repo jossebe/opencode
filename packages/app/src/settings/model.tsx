@@ -384,12 +384,12 @@ export const defaultSettings: Settings = {
     timelineWidth: "comfortable",
     foldUserMessages: false,
     wrapCodeBlocks: false,
-    sidebarOrganize: "list",
+    sidebarOrganize: "customize",
     mobileTitlebarPosition: "top",
     followUpBehavior: "steer",
     questionSubmitKey: "enter",
   },
-  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal", reduceMotion: "system" },
+  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "vertical", reduceMotion: "system" },
   keybinds: {},
   permissions: { autoApprove: false, autoApproveProjects: {} },
   workspaces: { defaultDestination: "last-used", lastUsed: {} },
@@ -495,7 +495,7 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
 
     const tabGroups = withFallback(
       () => store.general?.tabGroups,
-      import.meta.env.DEV && import.meta.env.VITE_OPENCODE_TEST_FIXTURES !== "1",
+      true,
     )
 
     const showCustomAgents = withFallback(
@@ -578,7 +578,7 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         setWrapCodeBlocks(value: boolean) {
           setStore("general", "wrapCodeBlocks", value)
         },
-        newTimeline: withFallback(() => store.general?.newTimeline, false),
+        newTimeline: withFallback(() => store.general?.newTimeline, true),
         setNewTimeline(value: boolean) {
           setStore("general", "newTimeline", value)
         },
@@ -594,11 +594,11 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         setTabGroups(value: boolean) {
           setStore("general", "tabGroups", value)
         },
-        sharedSidePanel: withFallback(() => store.general?.sharedSidePanel, false),
+        sharedSidePanel: withFallback(() => store.general?.sharedSidePanel, true),
         setSharedSidePanel(value: boolean) {
           setStore("general", "sharedSidePanel", value)
         },
-        transcriptMedia: withFallback(() => store.general?.transcriptMedia, false),
+        transcriptMedia: withFallback(() => store.general?.transcriptMedia, true),
         setTranscriptMedia(value: boolean) {
           setStore("general", "transcriptMedia", value)
         },

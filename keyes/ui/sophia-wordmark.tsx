@@ -17,8 +17,8 @@ const WORD = [
   { glyph: "o", color: "var(--icon-base)" },
   { glyph: "p", color: "var(--icon-base)" },
   { glyph: "h", color: "var(--icon-base)" },
-  { glyph: "I", color: "var(--icon-strong-base)" },
-  { glyph: "A", color: "var(--icon-strong-base)" },
+  { glyph: "I", color: "var(--v2-icon-icon-accent, #FF6300)" },
+  { glyph: "A", color: "var(--v2-icon-icon-accent, #FF6300)" },
 ]
 
 type Cell = { x: number; y: number; weak: boolean; color: string }

@@ -1,0 +1,26 @@
+
+/* KEYES: le logo SophIA remplace le tracé « opencode » du premier démarrage. Il fait passer le même signal de fin. */
+[data-component="first-launch-splash"] [data-component="sophia-wordmark"] rect {
+  animation:
+    first-launch-wordmark-draw 1000ms ease-out both,
+    sophia-wordmark-in 1000ms ease-out both;
+}
+
+[data-component="first-launch-splash"][data-drawing="pending"] [data-component="sophia-wordmark"] rect {
+  animation-play-state: paused;
+}
+
+@keyframes sophia-wordmark-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-component="first-launch-splash"] [data-component="sophia-wordmark"] rect {
+    animation: none;
+  }
+}

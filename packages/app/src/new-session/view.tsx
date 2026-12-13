@@ -40,7 +40,7 @@ import {
 import { BaseBranchPicker } from "./workspace/selector"
 import { NewSessionBrickBreaker } from "./brick-breaker"
 import { NewSessionPinBoard } from "./pin-board"
-import { SophiaWordmark } from "./sophia-wordmark"
+import { SophiaWordmark } from "@opencode/ui/sophia-wordmark"
 import { NewSessionWordmark } from "./wordmark"
 import {
   createWordmarkState,

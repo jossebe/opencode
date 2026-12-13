@@ -15,7 +15,7 @@ const abs = (...parts: string[]) => path.join(root, ...parts)
 
 // ---- 1. Fichiers ajoutés (aucun conflit possible avec l'amont) -------------------------------------------------
 
-await cp(abs("keyes/app/sophia-wordmark.tsx"), abs("packages/app/src/new-session/sophia-wordmark.tsx"))
+await cp(abs("keyes/ui/sophia-wordmark.tsx"), abs("packages/ui/src/components/sophia-wordmark.tsx"))
 await cp(abs("keyes/core/sophia.ts"), abs("packages/core/src/plugin/provider/sophia.ts"))
 await writeFile(
   abs("packages/desktop/src/main/keyes.ts"),
@@ -33,7 +33,8 @@ async function patch(file: string, edits: Edit[]) {
   const target = abs(file)
   let text = await readFile(target, "utf8")
   for (const edit of edits) {
-    if (text.includes(edit.to)) continue
+    if (edit.to && text.includes(edit.to)) continue
+    if (!text.includes(edit.from) && edit.to === "") continue
     if (!text.includes(edit.from))
       throw new Error(`Ancre introuvable dans ${file}: ${edit.from.slice(0, 80)}\nL'amont a changé: adapter keyes/apply.ts.`)
     text = text.replace(edit.from, edit.to)
@@ -177,7 +178,7 @@ await patch("packages/app/src/new-session/view.tsx", [
             />\n`,
     to: `            <SophiaWordmark />\n`,
   },
-  { from: `import { NewSessionPinBoard } from "./pin-board"\n`, to: `import { NewSessionPinBoard } from "./pin-board"\nimport { SophiaWordmark } from "./sophia-wordmark"\n` },
+  { from: `import { NewSessionPinBoard } from "./pin-board"\n`, to: `import { NewSessionPinBoard } from "./pin-board"\nimport { SophiaWordmark } from "@opencode/ui/sophia-wordmark"\n` },
 ])
 
 // Le test du fond de premier affichage suit la nouvelle couleur.
@@ -186,6 +187,69 @@ await patch("packages/app/src/new-session/view.tsx", [
   const text = await readFile(file, "utf8")
   await writeFile(file, text.replaceAll(`"#fafafa"`, `"#F1EDE9"`).replaceAll(`"#080808"`, `"#1D1D1B"`))
 }
+
+// Écran du premier démarrage et titres de fenêtre: logo SophIA à la place du tracé « opencode ».
+await patch("packages/desktop/src/renderer/startup/splash.tsx", [
+  { from: `import { Wordmark } from "@opencode/ui/wordmark"\n`, to: `import { Wordmark } from "@opencode/ui/wordmark"\nimport { SophiaWordmark } from "@opencode/ui/sophia-wordmark"\n` },
+  {
+    from: `              <Wordmark
+                outline
+                fade={false}
+                muted={false}
+                class="mx-auto block h-auto w-4/5 text-v2-icon-icon-faint opacity-50"
+              />`,
+    to: `              <div class="opacity-50">
+                <SophiaWordmark />
+              </div>`,
+  },
+])
+{
+  const file = abs("packages/desktop/src/renderer/startup/splash.css")
+  const text = await readFile(file, "utf8")
+  if (!text.includes("sophia-wordmark-in")) await writeFile(file, text.trimEnd() + "\n" + (await readFile(abs("keyes/ui/sophia-splash.css"), "utf8")))
+}
+await patch("packages/desktop/src/main/windows/early.ts", [{ from: `title: "OpenCode",`, to: `title: "${brand.uiName}",` }])
+await patch("packages/desktop/src/renderer/index.html", [{ from: `<title data-sm>OpenCode</title>`, to: `<title data-sm>${brand.uiName}</title>` }])
+
+// Pairing: l'onglet est retiré des réglages (l'accès distant est aussi interdit par une règle dans config/opencode.json).
+await patch("packages/app/src/settings/shell.tsx", [
+  {
+    from: `          // Pairing is a built-in plugin page, but it belongs with Servers rather than with other plugins' pages.
+          ...pluginTabs((page) => page.id === "pairing"),\n`,
+    to: ``,
+  },
+])
+
+// Réglages par défaut de SophIA (ceux de l'équipe): onglets latéraux, regroupés, nouvelle chronologie, médias, panneau
+// latéral partagé. Un utilisateur peut toujours les changer dans les réglages.
+await patch("packages/app/src/settings/model.tsx", [
+  { from: `() => store.general?.newTimeline, false)`, to: `() => store.general?.newTimeline, true)` },
+  { from: `() => store.general?.sharedSidePanel, false)`, to: `() => store.general?.sharedSidePanel, true)` },
+  { from: `() => store.general?.transcriptMedia, false)`, to: `() => store.general?.transcriptMedia, true)` },
+  {
+    from: `      import.meta.env.DEV && import.meta.env.VITE_OPENCODE_TEST_FIXTURES !== "1",\n    )\n\n    const showCustomAgents`,
+    to: `      true,\n    )\n\n    const showCustomAgents`,
+  },
+  { from: `sidebarOrganize: "list",\n    mobileTitlebarPosition`, to: `sidebarOrganize: "customize",\n    mobileTitlebarPosition` },
+  { from: `tabLayout: "horizontal", reduceMotion`, to: `tabLayout: "vertical", reduceMotion` },
+])
+
+// Premier démarrage: tant qu'aucun fournisseur n'est connecté, la fenêtre « Connecter un fournisseur » s'ouvre d'elle-même
+// (une fois par lancement). Sophia y est en tête de « Popular providers ». L'astuce discrète en bas de page reste.
+await patch("packages/app/src/providers/connect/tip.tsx", [
+  {
+    from: `import { createMemo, createSignal, Show, type Accessor } from "solid-js"`,
+    to: `import { createEffect, createMemo, createSignal, Show, type Accessor } from "solid-js"`,
+  },
+  {
+    from: `const dismissalDuration = 30 * 24 * 60 * 60 * 1000\n`,
+    to: `const dismissalDuration = 30 * 24 * 60 * 60 * 1000\n\nlet prompted = false\n`,
+  },
+  {
+    from: `  const dismiss = () => {\n    if (!props.tip.visible()) return\n    props.tip.dismiss()\n  }\n`,
+    to: `  createEffect(() => {\n    if (!props.tip.visible() || prompted) return\n    prompted = true\n    open()\n  })\n\n  const dismiss = () => {\n    if (!props.tip.visible()) return\n    props.tip.dismiss()\n  }\n`,
+  },
+])
 
 // ---- 3. Textes d'interface: OpenCode devient SophIA ---------------------------------------------------------------
 
