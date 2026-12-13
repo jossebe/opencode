@@ -50,21 +50,48 @@ await patch("packages/core/src/plugin/provider.ts", [
   { from: `  VLLMPlugin,\n`, to: `  VLLMPlugin,\n  SophiaPlugin,\n` },
 ])
 
-// Sophia exige une clé: le fabricant de plugins locaux retire l'intégration quand /v1/models répond sans clé,
-// ce qui supprimerait la saisie de la clé. L'option keepIntegration conserve l'intégration.
+// Sophia exige une clé. Le fabricant de plugins locaux est fait pour des serveurs sans clé: il retire l'intégration
+// et active le fournisseur d'office. Avec keepIntegration, Sophia se comporte comme un fournisseur à clé: elle est
+// proposée dans « Popular providers », la clé se saisit avec « + », et elle ne devient « connectée » qu'ensuite.
 await patch("packages/core/src/plugin/provider/local.ts", [
   {
     from: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n}) {`,
-    to: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n  readonly keepIntegration?: boolean\n}) {`,
+    to: `  readonly model: (item: NoInfer<Discovered>) => LocalModel\n  readonly keepIntegration?: boolean\n  readonly keyEnv?: string\n}) {`,
   },
   {
-    from: `if (loaded.models.length === 0 || loaded.connected) return\n          integrations.remove`,
-    to: `if (input.keepIntegration || loaded.models.length === 0 || loaded.connected) return\n          integrations.remove`,
+    from: `          if (loaded.models.length === 0 || loaded.connected) return\n          integrations.remove`,
+    to: `          if (input.keepIntegration) {
+            integrations.method.update({
+              integrationID: input.providerID,
+              method: { type: "key", label: "Manually enter API Key" },
+            })
+            if (input.keyEnv)
+              integrations.method.update({ integrationID: input.providerID, method: { type: "env", names: [input.keyEnv] } })
+            integrations.update(input.providerID, (integration) => {
+              integration.name = input.name
+            })
+            return
+          }
+          if (loaded.models.length === 0 || loaded.connected) return\n          integrations.remove`,
+  },
+  {
+    from: `            provider.activation = "enabled"\n            provider.package`,
+    to: `            if (!input.keepIntegration) provider.activation = "enabled"\n            provider.package`,
   },
   {
     from: `if (!loaded.connected) provider.integrationID = undefined`,
     to: `if (!loaded.connected && !input.keepIntegration) provider.integrationID = undefined`,
   },
+  // Un échec de découverte (VPN coupé, certificat, 401) doit toujours laisser une trace dans le journal.
+  {
+    from: `|| !current.explicit || loaded.failing`,
+    to: `|| (!current.explicit && !input.keepIntegration) || loaded.failing`,
+  },
+])
+
+// Sophia en tête de « Popular providers » (réglages et dialogue de connexion).
+await patch("packages/app/src/providers/catalog/order.ts", [
+  { from: `export const popularProviders = [\n`, to: `export const popularProviders = [\n  "sophia",\n` },
 ])
 
 // Identité de l'application, icône sans Icon Composer, configuration embarquée, mises à jour coupées.
@@ -81,6 +108,25 @@ await patch("packages/desktop/electron-builder.config.ts", [
   {
     from: `filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"],`,
     to: `filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version", "keyes/**/*"],`,
+  },
+])
+
+// Le dossier de l'application est fixé par configureApplication() (APP_ID d'OpenCode), après notre import: c'est là
+// que SophIA partageait le dossier d'un OpenCode officiel (moteur copié, fenêtres, verrou d'instance). On le remplace.
+await patch("packages/desktop/src/main/lifecycle/configure.ts", [
+  {
+    from: `path.join(app.getPath("appData"), APP_ID)`,
+    to: `path.join(app.getPath("appData"), "${brand.productName}")`,
+  },
+])
+
+// Le moteur copié dans le dossier de l'application était réutilisé dès que le numéro de version existait déjà.
+// Une copie plus ancienne (autre build, OpenCode officiel) restait alors active: on exige la même taille.
+await patch("packages/desktop/src/main/service/desktop-cli.ts", [
+  { from: `import { existsSync, readFileSync } from "node:fs"`, to: `import { existsSync, readFileSync, statSync } from "node:fs"` },
+  {
+    from: `  if (existsSync(destination)) {`,
+    to: `  if (existsSync(destination) && statSync(destination).size === statSync(source).size) {`,
   },
 ])
 

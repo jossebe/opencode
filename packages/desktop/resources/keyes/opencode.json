@@ -2,17 +2,6 @@
   "update": "disable",
   "share": "disabled",
   "default_agent": "assistant",
-  "providers": {
-    "sophia": {
-      "name": "Sophia (KEYES)",
-      "env": [
-        "SOPHIA_API_KEY"
-      ],
-      "settings": {
-        "baseURL": "https://ai-gateway.sophia.nrb.be/v1"
-      }
-    }
-  },
   "policies": [
     {
       "action": "provider.use",

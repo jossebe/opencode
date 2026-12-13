@@ -52,7 +52,7 @@ export function configureApplication() {
   const customUserData = debugBuild(build) && !testRoot ? process.env.OPENCODE_DESKTOP_USER_DATA : undefined
   app.setPath(
     "userData",
-    customUserData ?? (testRoot ? path.join(testRoot, "desktop") : path.join(app.getPath("appData"), APP_ID)),
+    customUserData ?? (testRoot ? path.join(testRoot, "desktop") : path.join(app.getPath("appData"), "SophIA")),
   )
 
   if (customUserData) {

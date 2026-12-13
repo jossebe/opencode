@@ -36,6 +36,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
   readonly discover: (client: LocalDiscoveryClient) => Effect.Effect<readonly Discovered[], unknown>
   readonly model: (item: NoInfer<Discovered>) => LocalModel
   readonly keepIntegration?: boolean
+  readonly keyEnv?: string
 }) {
   const discovery = new Map<string, { checked: number; apiKey?: string; models?: readonly Discovered[] }>()
   // One lock per endpoint, so an unresponsive host does not delay discovery of another.
@@ -56,7 +57,19 @@ export function createLocalProviderPlugin<Discovered>(input: {
 
         yield* ctx.integration.transform((integrations) => {
           // A key connection lives on the integration (env keys only exist while it does), so keep it then.
-          if (input.keepIntegration || loaded.models.length === 0 || loaded.connected) return
+          if (input.keepIntegration) {
+            integrations.method.update({
+              integrationID: input.providerID,
+              method: { type: "key", label: "Manually enter API Key" },
+            })
+            if (input.keyEnv)
+              integrations.method.update({ integrationID: input.providerID, method: { type: "env", names: [input.keyEnv] } })
+            integrations.update(input.providerID, (integration) => {
+              integration.name = input.name
+            })
+            return
+          }
+          if (loaded.models.length === 0 || loaded.connected) return
           integrations.remove(input.providerID)
         })
 
@@ -67,7 +80,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
           }
           providers.update(input.providerID, (provider) => {
             provider.name = input.name
-            provider.activation = "enabled"
+            if (!input.keepIntegration) provider.activation = "enabled"
             provider.package = "@opencode/ai/providers/openai-compatible"
             provider.settings = {
               baseURL: source.current.baseURL,
@@ -142,7 +155,7 @@ export function createLocalProviderPlugin<Discovered>(input: {
           const current = source.current
           return refresh().pipe(
             Effect.catch((cause) => {
-              if (current !== source.current || !current.explicit || loaded.failing) return Effect.void
+              if (current !== source.current || (!current.explicit && !input.keepIntegration) || loaded.failing) return Effect.void
               loaded.failing = true
               return Effect.logWarning(`failed to discover ${input.name} models`, {
                 baseURL: current.baseURL,

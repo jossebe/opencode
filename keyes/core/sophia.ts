@@ -13,6 +13,7 @@ export const make = createLocalProviderPlugin({
   name: "Sophia (KEYES)",
   origin: "https://ai-gateway.sophia.nrb.be",
   keepIntegration: true,
+  keyEnv: "SOPHIA_API_KEY",
   discover: (client) =>
     Effect.gen(function* () {
       const response = yield* client.getJson("/v1/models", Response)
