@@ -17,6 +17,8 @@ export default {
   "agents.empty": "Aucun agent n'est disponible pour votre compte.",
   "skills.title": "Skills",
   "skills.empty": "Aucun skill n'est disponible pour votre compte.",
+  "local.title": "Skills locaux",
+  "local.description": "Trouvés sur ce poste, hors du Sophia Portal : ils ne sont pas gérés par KEYES. Désactivez-en un pour que SophIA ne l'utilise plus.",
   "builtin.title": "Agents de base d'OpenCode",
   "builtin.empty": "Aucun agent de base ne peut être désactivé.",
   dev: "Dév",

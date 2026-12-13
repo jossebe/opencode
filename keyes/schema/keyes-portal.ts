@@ -40,7 +40,14 @@ export const Definition = Rpc.define({
   methods: {
     catalog: {
       input: Schema.toStandardSchemaV1(Schema.Struct({})),
-      output: Schema.toStandardSchemaV1(Schema.Struct({ portal: Portal, agents: Catalog, skills: Catalog, builtin: Schema.Array(Entry) })),
+      output: Schema.toStandardSchemaV1(Schema.Struct({
+          portal: Portal,
+          agents: Catalog,
+          skills: Catalog,
+          builtin: Schema.Array(Entry),
+          /** Skills trouvés sur le poste hors du Portal, avec leur dossier. */
+          local: Schema.Array(Schema.Struct({ ...Entry.fields, path: Schema.String })),
+        })),
     },
     setEnabled: {
       input: Schema.toStandardSchemaV1(

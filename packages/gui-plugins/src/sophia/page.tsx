@@ -10,6 +10,7 @@ type Both = {
   readonly agents: Catalog
   readonly skills: Catalog
   readonly builtin: Catalog["items"]
+  readonly local: readonly (Catalog["items"][number] & { readonly path: string })[]
 }
 
 /** Réglages SophIA: les agents et skills du Sophia Portal, chacun avec son interrupteur. */
@@ -263,6 +264,22 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
                 ctx.t("agents.empty"),
               )}
               {section("skill", both().skills, ctx.t("skills.title"), ctx.t("skills.empty"))}
+              <Show when={both().local.length > 0}>
+                <ui.SettingsSection title={ctx.t("local.title")} footer={<p class="text-text-weak">{ctx.t("local.description")}</p>}>
+                  <For each={both().local}>
+                    {(item) => (
+                      <ui.SettingsRow id={`local-${item.id}`} title={item.name} description={item.path}>
+                        <ui.Switch
+                          label={item.name}
+                          hideLabel
+                          checked={item.enabled}
+                          onChange={(enabled) => toggle("skill", item.id, enabled)}
+                        />
+                      </ui.SettingsRow>
+                    )}
+                  </For>
+                </ui.SettingsSection>
+              </Show>
               {section(
                 "agent",
                 { source: "portal", status: "PUBLISHED", items: both().builtin },

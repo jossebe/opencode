@@ -29,6 +29,19 @@ export const Plugin = define({
       }
     }
 
+    // Skills locaux (hors Portal), avec leur dossier.
+    const local = () => {
+      const snapshot = [...KeyesPortal.registrations.skills][0]?.snapshot()
+      return (snapshot?.local ?? []).map((item) => ({
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        path: item.path,
+        required: false,
+        enabled: !snapshot?.disabled.includes(item.id),
+      }))
+    }
+
     const changed = { emit: Effect.void as Effect.Effect<void> }
 
     // Agents d'origine d'OpenCode (Build, Plan…): l'utilisateur choisit de les garder ou non.
@@ -51,6 +64,7 @@ export const Plugin = define({
               agents: view("agents"),
               skills: view("skills"),
               builtin: builtin(),
+              local: local(),
             })),
             Effect.provide(services),
             Effect.orDie,

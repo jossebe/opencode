@@ -205,6 +205,8 @@ export type Registration = {
     readonly disabled: readonly string[]
     /** Agents d'origine d'OpenCode que l'utilisateur peut désactiver (agents seulement). */
     readonly builtin?: readonly Entry[]
+    /** Skills trouvés sur ce poste hors du Portal, avec leur dossier (skills seulement). */
+    readonly local?: readonly (Entry & { readonly path: string })[]
   }
   readonly refresh: Effect.Effect<void>
 }

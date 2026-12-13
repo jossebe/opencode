@@ -73,8 +73,24 @@ export const Plugin = define({
       installed.set(item.id, { path: manifest, content: detail.content })
     })
 
+    // Skills ajoutés par OpenCode depuis des dossiers de ce poste (configuration, .opencode/skills, .claude/skills…),
+    // relevés à chaque passage pour que l'écran de réglages les montre et permette de les désactiver.
+    const local = { items: [] as { id: string; name: string; description?: string; required: boolean; path: string }[] }
+
     // Le Portal est la source: la transformation reçoit le catalogue courant et ne garde que les skills activés et installés.
     yield* skills.transform((editor) => {
+      local.items = editor
+        .list()
+        .filter((skill) => path.isAbsolute(skill.path) && !skill.path.startsWith(root))
+        .map((skill) => ({
+          id: skill.id,
+          name: skill.name,
+          description: skill.description,
+          required: false,
+          path: path.dirname(skill.path),
+        }))
+      local.items.filter((item) => state.prefs.disabledSkills.includes(item.id)).forEach((item) => editor.remove(item.id))
+
       state.catalog.items
         .filter((item) => item.required || !state.prefs.disabledSkills.includes(item.id))
         .forEach((item) => {
@@ -116,6 +132,7 @@ export const Plugin = define({
         status: settings.current.skills.status,
         items: state.catalog.items,
         disabled: state.prefs.disabledSkills,
+        local: local.items,
       }),
       refresh: refresh().pipe(Effect.ignore, Effect.provide(services)),
     }
