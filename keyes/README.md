@@ -77,5 +77,5 @@ Si `apply.ts` dit qu'une ancre est introuvable, le fichier amont nommé a chang�
 
 Deux plugins (`keyes/core/portal/`, copiés dans `packages/core/src/plugin/portal/` par `apply.ts`) chargent les agents et
 skills publiés depuis le Sophia Portal. Les droits sont décidés par le Portal. Contrat d'API: `keyes/portal/API.md`.
-Réglages: `keyes/config/portal.json` (dont `agents.status` = `PUBLISHED` ou `DEV`). Test sans Portal:
-`MOCK_KEY=une-cle bun keyes/portal/mock-server.ts`, puis `SOPHIA_PORTAL_URL=http://localhost:4010`.
+Réglages: `keyes/config/portal.json` (dont `agents.status` = `PUBLISHED` ou `DEV`). Adresse par défaut: `https://sophia-portal.ai.nrb.be`. Test sans Portal: `python3 keyes/portal/mock_portal.py`, mode
+d'emploi dans `keyes/portal/TESTER.md`.
