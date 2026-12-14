@@ -467,7 +467,7 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
   gate: false,
   init: () => {
     const [store, setStore, , ready] = persisted(
-      { key: "settings.v3", sync: true },
+      { key: "settings.sophia1", sync: true },
       settingsPersistence,
       defaultSettings,
     )

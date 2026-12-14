@@ -446,6 +446,10 @@ await patch("packages/app/src/settings/model.tsx", [
   // Utilisateurs métier: la conversation montre les réponses seules (préréglage « texte seul »: ni commandes, ni
   // modifications de fichiers, ni raisonnement). Réglable dans Réglages > Preferences.
   { from: `timelineDetail: { ...timelinePresets[2].value },`, to: `timelineDetail: { ...timelinePresets[4].value },` },
+  // Profil SophIA: réglages d'interface enregistrés sous une clé propre. Un poste qui a déjà fait tourner une version
+  // précédente repart une fois des défauts de SophIA (dont « Messages only »); les choix faits ensuite sont gardés.
+  // Incrémenter la clé pour imposer un nouveau profil par défaut à tous les postes.
+  { from: `{ key: "settings.v3", sync: true },`, to: `{ key: "settings.sophia1", sync: true },` },
 ])
 
 // Premier démarrage: tant qu'aucun fournisseur n'est connecté, la fenêtre « Connecter un fournisseur » s'ouvre d'elle-même
