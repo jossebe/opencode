@@ -11,6 +11,7 @@ import { Skill } from "../../skill.js"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
 import { KeyesPortal } from "./portal.js"
+import reportContent from "./report.md" with { type: "text" }
 
 type Item = {
   readonly id: string
@@ -81,6 +82,16 @@ export const Plugin = define({
     yield* skills.transform((editor) => {
       // Skills intégrés à OpenCode qui n'ont pas leur place dans SophIA (documentation et rapport de bug d'OpenCode).
       settings.current.skills.hidden.forEach((id) => editor.remove(Skill.ID.make(id)))
+      // Report SophIA (Lab): remplace celui d'OpenCode (rapport de bug à l'équipe OpenCode) tant que le Portal n'en
+      // fournit pas un. La première ligne du fichier est la description.
+      if (!state.catalog.items.some((item) => item.id === "report"))
+        editor.add({
+          id: Skill.ID.make("report"),
+          name: Skill.Name.make("Report (Lab)"),
+          description: reportContent.split("\n")[0],
+          path: AbsolutePath.make("skill://keyes/report/SKILL.md"),
+          content: reportContent.slice(reportContent.indexOf("\n") + 1).trim(),
+        })
       local.items = editor
         .list()
         .filter((skill) => path.isAbsolute(skill.path) && !skill.path.startsWith(root))
