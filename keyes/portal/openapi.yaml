@@ -1,0 +1,236 @@
+openapi: 3.1.0
+info:
+  title: Sophia Portal API (contrat SophIA)
+  version: 0.3.0
+  description: |
+    API que l'application SophIA (poste de travail KEYES) attend du Sophia Portal.
+    Proposition de contrat: l'API n'existe pas encore côté Portal. Détails et règles: `keyes/portal/API.md`.
+
+    - **Droits** décidés par le Portal: il ne renvoie que ce à quoi l'utilisateur a droit. SophIA ne filtre rien.
+    - **Authentification**: clé Sophia de l'utilisateur en `Authorization: Bearer` (à confirmer avec l'équipe Portal).
+    - **Rafraîchissement**: au démarrage, toutes les 10 minutes et sur le bouton « Actualiser » des réglages.
+    - **Hors ligne**: SophIA garde le dernier catalogue reçu 7 jours. Un 401 ou 403 retire les agents et skills.
+servers:
+  - url: https://sophia-portal.ai.nrb.be
+    description: Production (adresse par défaut de SophIA)
+  - url: https://sophia-portal.dev.ai.nrb.be
+    description: Développement
+  - url: http://localhost:4010
+    description: Faux Portal local (mock_portal.py)
+security:
+  - sophiaKey: []
+tags:
+  - name: Agents
+  - name: Skills
+  - name: Configuration
+  - name: Utilisateur
+paths:
+  /api/agents:
+    get:
+      tags: [Agents]
+      summary: Agents auxquels l'utilisateur a droit
+      description: |
+        `status=PUBLISHED` en mode normal. En mode développement, SophIA demande `PUBLISHED,DEV`: les éléments `DEV`
+        ne sont renvoyés qu'aux utilisateurs ayant le droit `agents:dev`, et sont omis sans erreur pour les autres.
+        Si un agent existe en version publiée et DEV, seule la version DEV est renvoyée, avec `publishedVersion`.
+      operationId: listAgents
+      parameters:
+        - $ref: "#/components/parameters/status"
+        - $ref: "#/components/parameters/ifNoneMatch"
+      responses:
+        "200":
+          description: Catalogue des agents
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Agent" } }
+                  nextCursor: { type: [string, "null"] }
+        "304": { description: Catalogue inchangé (ETag) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/skills:
+    get:
+      tags: [Skills]
+      summary: Skills auxquels l'utilisateur a droit (sans contenu)
+      description: Mêmes règles de statut que les agents. SophIA télécharge le contenu quand l'empreinte change.
+      operationId: listSkills
+      parameters:
+        - $ref: "#/components/parameters/status"
+        - $ref: "#/components/parameters/ifNoneMatch"
+      responses:
+        "200":
+          description: Catalogue des skills
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Skill" } }
+                  nextCursor: { type: [string, "null"] }
+        "304": { description: Catalogue inchangé (ETag) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/skills/{id}:
+    get:
+      tags: [Skills]
+      summary: Contenu d'un skill (SKILL.md et fichiers annexes)
+      description: SophIA installe le skill sur le poste, une fois par empreinte (templates et scripts compris).
+      operationId: getSkill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+      responses:
+        "200":
+          description: Contenu du skill
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SkillDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/config:
+    get:
+      tags: [Configuration]
+      summary: Configuration SophIA (consignes et permissions)
+      description: |
+        Relue à chaque démarrage de SophIA et sur « Actualiser ». Remplace la configuration embarquée.
+        Canal de l'administrateur KEYES: les permissions `allow` sont appliquées. Même réponse pour tous les
+        utilisateurs autorisés.
+      operationId: getConfig
+      responses:
+        "200":
+          description: Configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Config" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/me:
+    get:
+      tags: [Utilisateur]
+      summary: Identité et capacités de l'utilisateur (optionnel)
+      description: Permet de n'afficher le mode développement qu'aux personnes concernées. Pas encore utilisé par SophIA.
+      operationId: getMe
+      responses:
+        "200":
+          description: Utilisateur
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+components:
+  securitySchemes:
+    sophiaKey:
+      type: http
+      scheme: bearer
+      description: Clé Sophia de l'utilisateur, saisie dans SophIA (Réglages > Fournisseurs).
+  parameters:
+    status:
+      name: status
+      in: query
+      required: false
+      description: Un ou plusieurs statuts séparés par une virgule.
+      schema: { type: string, default: PUBLISHED, enum: [PUBLISHED, "PUBLISHED,DEV"] }
+    ifNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: ETag reçu précédemment (souhaité, pas encore envoyé par SophIA).
+      schema: { type: string }
+  headers:
+    ETag:
+      description: Version du catalogue
+      schema: { type: string }
+  responses:
+    Unauthorized:
+      description: Clé absente ou invalide
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: Accès retiré. SophIA retire alors les agents et skills du Portal et n'utilise pas son cache.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Élément inconnu ou non autorisé
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    Status:
+      type: string
+      enum: [PUBLISHED, DEV]
+      description: "Cycle de vie côté Portal: DRAFT (invisible), DEV, PUBLISHED, ARCHIVED (retiré)."
+    Permission:
+      type: object
+      required: [action, resource, effect]
+      properties:
+        action: { type: string, examples: [read, edit, shell, webfetch, external_directory] }
+        resource: { type: string, description: "Motif, `*` = n'importe quel texte", examples: ["*", "rm *"] }
+        effect: { type: string, enum: [allow, ask, deny] }
+    Agent:
+      type: object
+      required: [id, name, status]
+      properties:
+        id: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]*$", description: Identique en DEV et en production }
+        name: { type: string, examples: [RH] }
+        description: { type: string }
+        version: { type: integer }
+        status: { $ref: "#/components/schemas/Status" }
+        publishedVersion: { type: [integer, "null"], description: "Pour un élément DEV: version publiée, null si nouveau" }
+        updatedAt: { type: string, format: date-time }
+        mode: { type: string, enum: [primary, subagent, all], default: primary }
+        color: { type: string, examples: ["#FF6300"] }
+        system: { type: string, description: Consignes de l'agent (remplacent le prompt système) }
+        steps: { type: integer, minimum: 1 }
+        permissions:
+          type: array
+          description: Le Portal restreint (ask, deny); ses allow sont ignorés sauf réglage portalMayAllow.
+          items: { $ref: "#/components/schemas/Permission" }
+        required: { type: boolean, default: false, description: L'utilisateur ne peut pas le désactiver }
+    Skill:
+      type: object
+      required: [id, name, digest]
+      properties:
+        id: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]*$" }
+        name: { type: string }
+        description: { type: string }
+        digest: { type: string, description: Empreinte du contenu, clé d'installation sur le poste }
+        status: { $ref: "#/components/schemas/Status" }
+        autoinvoke: { type: boolean, description: Le modèle peut l'invoquer seul }
+        files: { type: array, items: { type: string }, description: Chemins relatifs des fichiers annexes }
+        required: { type: boolean, default: false }
+    SkillDetail:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, description: Corps du SKILL.md (sans en-tête) }
+        files:
+          type: object
+          additionalProperties: { type: string, contentEncoding: base64 }
+          description: Chemin relatif vers contenu en base64 (templates, scripts, références)
+    Config:
+      type: object
+      properties:
+        instructions: { type: string, description: "Consignes générales (Markdown), écrites dans le AGENTS.md de SophIA" }
+        permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+    Me:
+      type: object
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        features:
+          type: object
+          properties:
+            devAgents: { type: boolean }
+    Error:
+      type: object
+      required: [message, statusCode]
+      properties:
+        message: { type: string }
+        statusCode: { type: integer }

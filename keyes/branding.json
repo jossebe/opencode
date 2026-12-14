@@ -1,0 +1,51 @@
+{
+  "$comment": "Fichier de marque global, appliqué par keyes/apply.ts. replace: remplacements dans tous les fichiers de traduction (toutes langues). keep: lignes laissées telles quelles (expressions régulières). overrides: textes imposés par langue et par clé (\"*\": toutes les langues sans texte propre). code: remplacements exacts dans le code (menus macOS, titres de fenêtre). prompts: consignes de base lues par le modèle.",
+  "replace": {
+    "OpenCode": "SophIA"
+  },
+  "keep": [
+    "OpenCode (Go|Console|Free|Zen)\\b",
+    "Anomaly",
+    "trademark",
+    "opencode pair",
+    "pairing",
+    "OpenCode V2",
+    "OpenCode \\{\\{version\\}\\}"
+  ],
+  "translations": [
+    "packages/app/src/runtime/i18n/*.ts",
+    "packages/ui/src/i18n/*.ts",
+    "packages/session-ui/src/**/i18n/*.ts",
+    "packages/gui-plugins/src/*/i18n/*.ts"
+  ],
+  "overrides": {
+    "*": {
+      "settings.about.description": "SophIA, the KEYES AI agent, built on the open source OpenCode (MIT)"
+    },
+    "en": {
+      "settings.about.description": "SophIA, the KEYES AI agent, built on the open source OpenCode (MIT)"
+    },
+    "fr": {
+      "settings.about.description": "SophIA, l'agent IA de KEYES, basé sur OpenCode (open source, MIT)"
+    }
+  },
+  "code": [
+    {
+      "file": "packages/desktop/src/main/identity.ts",
+      "from": "prod: \"OpenCode\",",
+      "to": "prod: \"SophIA\","
+    },
+    {
+      "file": "packages/desktop/src/main/windows/appearance.ts",
+      "from": "title: \"OpenCode\",",
+      "to": "title: \"SophIA\","
+    }
+  ],
+  "prompts": {
+    "files": "packages/core/src/plugin/system-prompt/*.txt",
+    "replace": {
+      "You are an AI agent running in OpenCode, a coding agent harness.": "You are an AI agent running in SophIA, the AI assistant of KEYES.",
+      "You are opencode, an interactive CLI tool that helps users with software engineering tasks.": "You are SophIA, the AI assistant of KEYES, an application that helps users with their work."
+    }
+  }
+}

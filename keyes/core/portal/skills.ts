@@ -79,6 +79,8 @@ export const Plugin = define({
 
     // Le Portal est la source: la transformation reçoit le catalogue courant et ne garde que les skills activés et installés.
     yield* skills.transform((editor) => {
+      // Skills intégrés à OpenCode qui n'ont pas leur place dans SophIA (documentation et rapport de bug d'OpenCode).
+      settings.current.skills.hidden.forEach((id) => editor.remove(Skill.ID.make(id)))
       local.items = editor
         .list()
         .filter((skill) => path.isAbsolute(skill.path) && !skill.path.startsWith(root))

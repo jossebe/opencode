@@ -465,51 +465,64 @@ await patch("packages/app/src/providers/connect/tip.tsx", [
   },
 ])
 
-// ---- 3. Textes d'interface: OpenCode devient SophIA ---------------------------------------------------------------
+// ---- 3. Marque: OpenCode devient SophIA (fichier global keyes/branding.json) ------------------------------------
 
-// Lignes qui parlent des services d'OpenCode lui-même (Go, Console, Free, marque, appairage): inchangées.
-const keep = /OpenCode (Go|Console|Free|Zen)\b|Anomaly|trademark|opencode pair|pairing|OpenCode V2|OpenCode \{\{version\}\}/
-const locales = [
-  "packages/app/src/runtime/i18n/en.ts",
-  "packages/app/src/runtime/i18n/fr.ts",
-  "packages/ui/src/i18n/en.ts",
-  "packages/ui/src/i18n/fr.ts",
-  "packages/app/src/runtime/i18n/desktop-native.ts",
-]
+const branding: {
+  replace: Record<string, string>
+  keep: string[]
+  translations: string[]
+  overrides: Record<string, Record<string, string>>
+  code: { file: string; from: string; to: string }[]
+  prompts: { files: string; replace: Record<string, string> }
+} = await Bun.file(abs("keyes/branding.json")).json()
 
+const keep = new RegExp(branding.keep.join("|"))
 // Élisions françaises devant un nom commençant par une consonne: « d'SophIA » devient « de SophIA ».
-const elide = (line: string, name: string) =>
-  line.replace(new RegExp(`\\b(qu|d)['’]${name}`, "gi"), (_, prefix: string) => `${prefix}e ${name}`)
+const elide = (line: string) =>
+  Object.values(branding.replace).reduce(
+    (text, name) => text.replace(new RegExp(`\\b(qu|d)['’]${name}`, "gi"), (_, prefix: string) => `${prefix}e ${name}`),
+    line,
+  )
+const scan = async (pattern: string) =>
+  Array.fromAsync(new Bun.Glob(pattern).scan({ cwd: root, onlyFiles: true }))
 
+// Traductions: toutes les langues de tous les paquets d'interface (sauf les tests).
+const translations = (await Promise.all(branding.translations.map(scan))).flat().filter((file) => !file.includes(".test."))
 await Promise.all(
-  locales.map(async (file) => {
+  translations.map(async (file) => {
     const target = abs(file)
-    if (!(await Bun.file(target).exists())) return
-    const lines = (await readFile(target, "utf8")).split("\n")
-    await writeFile(
-      target,
-      lines
-        .map((line) => (keep.test(line) ? line : elide(line.replaceAll("OpenCode", brand.uiName), brand.uiName)))
-        .join("\n"),
-    )
-  }),
-)
-
-// Description de la page « À propos »: elle cite la base open source (licence MIT) au lieu de prétendre à une marque.
-const about: Record<string, string> = {
-  "packages/app/src/runtime/i18n/en.ts": `${brand.uiName}, the KEYES AI agent, built on the open source OpenCode (MIT)`,
-  "packages/app/src/runtime/i18n/fr.ts": `${brand.uiName}, l'agent IA de KEYES, basé sur OpenCode (open source, MIT)`,
-}
-await Promise.all(
-  Object.entries(about).map(async ([file, text]) => {
-    const target = abs(file)
-    if (!(await Bun.file(target).exists())) return
+    const locale = path.basename(file, ".ts")
     const source = await readFile(target, "utf8")
-    await writeFile(
-      target,
-      source.replace(/("settings\.about\.description":\s*)"[^"\n]*"/, (_, key: string) => `${key}${JSON.stringify(text)}`),
+    const replaced = source
+      .split("\n")
+      .map((line) =>
+        keep.test(line)
+          ? line
+          : elide(Object.entries(branding.replace).reduce((text, [from, to]) => text.replaceAll(from, to), line)),
+      )
+      .join("\n")
+    // Textes imposés: une clé présente dans le fichier reçoit le texte de sa langue.
+    const overridden = Object.entries({ ...branding.overrides["*"], ...branding.overrides[locale] }).reduce(
+      (text, [key, value]) =>
+        text.replace(
+          new RegExp(`(${JSON.stringify(key).replaceAll(".", "\\.")}:\\s*)"(?:[^"\\\\\n]|\\\\.)*"`),
+          (_, prefix: string) => `${prefix}${JSON.stringify(value)}`,
+        ),
+      replaced,
     )
+    if (overridden !== source) await writeFile(target, overridden)
   }),
 )
+
+// Code: titres et nom de l'application (menus macOS, demandes du trousseau).
+for (const edit of branding.code) await patch(edit.file, [{ from: edit.from, to: edit.to }])
+
+// Consignes de base lues par le modèle: il se sait dans SophIA, pas dans OpenCode.
+for (const file of await scan(branding.prompts.files)) {
+  const target = abs(file)
+  const source = await readFile(target, "utf8")
+  const next = Object.entries(branding.prompts.replace).reduce((text, [from, to]) => text.replaceAll(from, to), source)
+  if (next !== source) await writeFile(target, next)
+}
 
 console.log("KEYES: personnalisation appliquée.")

@@ -60,7 +60,7 @@ export const dict = {
   "settings.server.preferences.websearch.description": "Vælg den søgeudbyder, som agenter bruger til at søge på nettet",
   "settings.projects.search.placeholder": "Søg efter projekter",
   "project.settings.name.title": "Projektnavn",
-  "project.settings.name.description": "Navnet vist for dette projekt i hele OpenCode",
+  "project.settings.name.description": "Navnet vist for dette projekt i hele SophIA",
   "project.settings.icon.description": "Anbefalet: 128×128px. Klik eller træk for at uploade et billede.",
   "project.settings.color.description":
     "Bruges til projektikonet, når der ikke er indstillet et brugerdefineret billede",
@@ -68,11 +68,11 @@ export const dict = {
   "project.settings.worktree.startup.hint.base": "Brug $OPENCODE_WORKTREE_BASE til basisarbejdsområdet.",
   "project.settings.worktree.startup.hint.new": "Brug $OPENCODE_WORKTREE_PATH til det nye arbejdsområde.",
   "project.settings.extensions.empty.mcps.title": "Ingen MCPs endnu",
-  "project.settings.extensions.empty.mcps.description": "MCPs tilgængelig for OpenCode vises her",
+  "project.settings.extensions.empty.mcps.description": "MCPs tilgængelig for SophIA vises her",
   "project.settings.extensions.empty.plugins.title": "Ingen plugins endnu",
-  "project.settings.extensions.empty.plugins.description": "Plugins, der er tilgængelige for OpenCode, vises her",
+  "project.settings.extensions.empty.plugins.description": "Plugins, der er tilgængelige for SophIA, vises her",
   "project.settings.extensions.empty.skills.title": "Ingen færdigheder endnu",
-  "project.settings.extensions.empty.skills.description": "De færdigheder, der er tilgængelige for OpenCode, vises her",
+  "project.settings.extensions.empty.skills.description": "De færdigheder, der er tilgængelige for SophIA, vises her",
   "project.settings.extensions.lsp.configured": "Konfigurerede sprogservere",
   "project.settings.extensions.lsp.status.enabled": "Aktiveret i config",
   "project.settings.extensions.lsp.status.disabled": "Deaktiveret i config",
@@ -92,7 +92,7 @@ export const dict = {
   "settings.timeline.collapsed.label": "{{activity}} kollapsede",
   "session.new.workspace.search.empty": "Ingen matchende arbejdsområder",
   "settings.workspaces.description": "Gennemgå arbejdsområder og administrer diskbrug",
-  "settings.workspaces.empty.description": "Arbejdstræer oprettet i OpenCode vises her",
+  "settings.workspaces.empty.description": "Arbejdstræer oprettet i SophIA vises her",
   "settings.workspaces.sessions.filtered.one": "{{count}} session",
   "settings.workspaces.sessions.filtered.other": "{{count}} sessioner",
   "settings.workspaces.deleteAll.confirm.one": "Dette vil permanent slette {{count}} valgte arbejdsområde.",
@@ -143,7 +143,7 @@ export const dict = {
   "settings.about.firstPublished": "Først udgivet i Missouri, USA",
   "settings.about.firstIllustrated": "Først illustreret i London, England",
   "settings.about.website": "www.opencode.ai",
-  "settings.about.description": "OpenCode, open source-kodningsagenten",
+  "settings.about.description": "SophIA, the KEYES AI agent, built on the open source OpenCode (MIT)",
   "settings.about.trademark": "OpenCode er et registreret varemærke tilhørende Anomaly Innovations, Inc.",
   "settings.about.typeset": "Sat med Inter og OpenMono",
   "settings.about.tagline": "AI kan ikke bygge fantastisk software uden dig",
@@ -285,7 +285,7 @@ export const dict = {
   "dialog.model.manage": "Administrer modeller",
   "dialog.model.manage.description": "Tilpas hvilke modeller der vises i modelvælgeren.",
 
-  "dialog.model.unpaid.freeModels.title": "Gratis modeller leveret af OpenCode",
+  "dialog.model.unpaid.freeModels.title": "Gratis modeller leveret af SophIA",
   "dialog.model.unpaid.addMore.title": "Tilføj flere modeller fra populære udbydere",
   "dialog.model.unpaid.viewMoreProviders": "Se mere end 70 yderligere udbydere",
 
@@ -297,7 +297,7 @@ export const dict = {
   "provider.connect.status.waiting": "Venter på godkendelse",
   "provider.connect.status.failed": "Godkendelse mislykkedes: {{error}}",
   "provider.connect.apiKey.description":
-    "Indtast din API-nøgle til {{provider}} for at forbinde din konto og bruge modeller fra {{provider}} i OpenCode.",
+    "Indtast din API-nøgle til {{provider}} for at forbinde din konto og bruge modeller fra {{provider}} i SophIA.",
   "provider.connect.apiKey.label": "API-nøgle til {{provider}}",
   "provider.connect.apiKey.placeholder": "API-nøgle",
   "provider.connect.apiKey.required": "API-nøgle er påkrævet",
@@ -425,7 +425,7 @@ export const dict = {
   "error.page.action.checking": "Tjekker…",
   "error.page.action.checkUpdates": "Tjek for opdateringer",
   "error.page.action.updateTo": "Opdater til {{version}}",
-  "error.page.report.prefix": "Rapporter venligst denne fejl til OpenCode-teamet",
+  "error.page.report.prefix": "Rapporter venligst denne fejl til SophIA-teamet",
   "error.page.report.discord": "på Discord",
   "error.page.version": "Version: {{version}}",
 
@@ -443,7 +443,7 @@ export const dict = {
   "error.chain.didYouMean": "Mente du: {{suggestions}}",
   "error.chain.modelNotFound": "Model ikke fundet: {{provider}}/{{model}}",
   "error.chain.checkConfig": "Kontrollér udbyder- og modelnavnene i din konfiguration (opencode.json)",
-  "error.chain.mcpFailed": 'MCP-server "{{name}}" fejlede. Bemærk, OpenCode understøtter ikke MCP-godkendelse endnu.',
+  "error.chain.mcpFailed": 'MCP-server "{{name}}" fejlede. Bemærk, SophIA understøtter ikke MCP-godkendelse endnu.',
   "error.chain.providerAuthFailed": "Udbydergodkendelse mislykkedes ({{provider}}): {{message}}",
   "error.chain.providerInitFailed":
     'Kunne ikke initialisere udbyder "{{provider}}". Tjek legitimationsoplysninger og konfiguration.',
@@ -532,7 +532,7 @@ export const dict = {
   "settings.general.section.sounds": "Lydeffekter",
 
   "settings.general.row.language.title": "Sprog",
-  "settings.general.row.language.description": "Ændr visningssproget for OpenCode",
+  "settings.general.row.language.description": "Ændr visningssproget for SophIA",
   "settings.general.row.shell.title": "Terminalshell",
   "settings.general.row.shell.description":
     "Vælg den shell, der bruges i din terminal. Kompatible shells bruges også til agentens værktøjskald.",
@@ -540,9 +540,9 @@ export const dict = {
   "settings.general.row.shell.terminalOnly": "kun terminal",
   "settings.general.row.colorScheme.title": "Farveskema",
   "settings.general.row.colorScheme.description":
-    "Vælg, om OpenCode skal følge systemtemaet eller bruge et lyst eller mørkt tema",
+    "Vælg, om SophIA skal følge systemtemaet eller bruge et lyst eller mørkt tema",
   "settings.general.row.theme.title": "Tema",
-  "settings.general.row.theme.description": "Tilpas OpenCodes tema.",
+  "settings.general.row.theme.description": "Tilpas SophIAs tema.",
   "settings.general.row.font.title": "Kode-skrifttype",
   "settings.general.row.font.description": "Tilpas skrifttypen, der bruges i kodeblokke",
   "settings.general.row.terminalFont.title": "Terminalskrifttype",
@@ -733,7 +733,7 @@ export const dict = {
   "error.childStore.persistedProjectMetadataCreateFailed": "Kunne ikke oprette vedvarende projektmetadata",
   "error.childStore.storeCreateFailed": "Kunne ikke oprette lager",
 
-  "desktop.menu.app": "OpenCode",
+  "desktop.menu.app": "SophIA",
   "desktop.menu.file": "Arkiv",
   "desktop.menu.edit": "Rediger",
   "desktop.menu.view": "Oversigt",
@@ -772,19 +772,19 @@ export const dict = {
   "desktop.menu.nextProject": "Næste projekt",
   "desktop.menu.minimize": "Minimer",
   "desktop.menu.maximize": "Maksimer",
-  "desktop.menu.documentation": "OpenCode-dokumentation",
+  "desktop.menu.documentation": "SophIA-dokumentation",
   "desktop.menu.supportForum": "Supportforum",
   "desktop.menu.shareFeedback": "Giv feedback",
   "desktop.menu.reportBug": "Rapportér en fejl",
-  "desktop.menu.ariaLabel": "OpenCode-menu",
+  "desktop.menu.ariaLabel": "SophIA-menu",
 
   "desktop.recovery.action.relaunch": "Start igen",
   "desktop.recovery.action.exportLogs": "Eksportér logfiler",
   "desktop.recovery.action.keepWaiting": "Vent fortsat",
   "desktop.recovery.action.quit": "Afslut",
-  "desktop.recovery.loadFailed": "OpenCode kunne ikke indlæses",
-  "desktop.recovery.terminated": "OpenCode-vinduet blev uventet afsluttet",
-  "desktop.recovery.unresponsive": "OpenCode svarer ikke",
+  "desktop.recovery.loadFailed": "SophIA kunne ikke indlæses",
+  "desktop.recovery.terminated": "SophIA-vinduet blev uventet afsluttet",
+  "desktop.recovery.unresponsive": "SophIA svarer ikke",
   "desktop.recovery.unresponsive.detail": "Du kan starte appen igen, åbne logfilerne eller fortsætte med at vente.",
   "desktop.recovery.loadFailed.detail": "Vindue: {{window}}\nURL: {{url}}\nFejl: {{code}} {{description}}",
   "desktop.recovery.terminated.detail": "Vindue: {{window}}\nÅrsag: {{reason}}\nKode: {{code}}",
@@ -894,22 +894,22 @@ export const dict = {
   "voice.captions.hide": "Skjul undertekster",
   "voice.connecting": "Opretter forbindelse…",
   "voice.you": "Du:",
-  "voice.assistant": "OpenCode:",
+  "voice.assistant": "SophIA:",
   "voice.failure.unavailable": "Stemmeopkald kræver en OpenAI API-nøgle på denne server.",
   "voice.failure.microphone": "Der kræves adgang til mikrofonen for at ringe op.",
   "voice.failure.dropped": "Opkaldet blev afbrudt.",
   "voice.failure.connection": "Kunne ikke forbinde opkaldet.",
-  "desktop.microphoneUsage": "OpenCode bruger din mikrofon til stemmeopkald.",
+  "desktop.microphoneUsage": "SophIA bruger din mikrofon til stemmeopkald.",
   "desktop.documentsFolderUsage":
-    "OpenCode bruger filer i din Dokumenter-mappe til projekter, du åbner, og kommandoer, du kører der.",
+    "SophIA bruger filer i din Dokumenter-mappe til projekter, du åbner, og kommandoer, du kører der.",
   "desktop.desktopFolderUsage":
-    "OpenCode bruger filer på dit skrivebord til projekter, du åbner, og kommandoer, du kører der.",
+    "SophIA bruger filer på dit skrivebord til projekter, du åbner, og kommandoer, du kører der.",
   "desktop.downloadsFolderUsage":
-    "OpenCode bruger filer i din Overførsler-mappe til projekter, du åbner, og kommandoer, du kører der.",
+    "SophIA bruger filer i din Overførsler-mappe til projekter, du åbner, og kommandoer, du kører der.",
   "desktop.networkVolumesUsage":
-    "OpenCode bruger filer på netværksdrev til projekter, du åbner, og kommandoer, du kører der.",
+    "SophIA bruger filer på netværksdrev til projekter, du åbner, og kommandoer, du kører der.",
   "desktop.removableVolumesUsage":
-    "OpenCode bruger filer på flytbare drev til projekter, du åbner, og kommandoer, du kører der.",
+    "SophIA bruger filer på flytbare drev til projekter, du åbner, og kommandoer, du kører der.",
   "desktop.contextMenu.spellcheck": "Stavekontrol",
   "desktop.contextMenu.spellcheckLanguages": "Sprog til stavekontrol",
   "session.location.unavailable": "Sessionens placering er ikke tilgængelig",
@@ -950,7 +950,7 @@ export const dict = {
   "palette.group.settings": "Indstillinger",
   "palette.session.location": "{{project}} · {{server}}",
   "dialog.provider.title": "Integrationer",
-  "dialog.provider.description": "Forbind tjenester, så OpenCode kan bruge dem.",
+  "dialog.provider.description": "Forbind tjenester, så SophIA kan bruge dem.",
   "dialog.provider.group.services": "Tjenester",
   "dialog.provider.environmentOnly": "Kun miljø",
   "dialog.provider.signInRequired": "Login påkrævet →",
@@ -976,7 +976,7 @@ export const dict = {
   "provider.connect.breadcrumb.root": "Forbind",
   "provider.connect.breadcrumb.label": "Forbindelsestrin",
   "provider.connect.methods.description": "Vælg, hvordan {{provider}} skal forbindes.",
-  "provider.connect.opencode.name": "OpenCode",
+  "provider.connect.opencode.name": "SophIA",
   "provider.connect.opencode.freeName": "OpenCode Free",
   "provider.connect.console.retry": "Prøv igen",
   "provider.connect.console.serviceKeyDescription":
@@ -1001,7 +1001,7 @@ export const dict = {
   "provider.connect.models.available": "Tilgængelige modeller",
   "provider.connect.chatgptWelcome.title": "ChatGPT forbundet",
   "provider.connect.chatgptWelcome.description":
-    "Berettigede forespørgsler i OpenCode kan bruge dit ChatGPT-abonnement.",
+    "Berettigede forespørgsler i SophIA kan bruge dit ChatGPT-abonnement.",
   "provider.connect.chatgptWelcome.usage": "Administrer forbrug i ChatGPT-indstillingerne",
   "provider.connect.chatgptWelcome.confirm": "Forstået",
   "provider.connect.models.list": "Modeller tilgængelige fra {{provider}}",
@@ -1011,14 +1011,14 @@ export const dict = {
   "provider.connect.chatgptUsageLimit.close": "Luk",
   "provider.connect.console.refreshFailed":
     "Din konto er forbundet, men vi kunne ikke indlæse dine modeller. Prøv igen for at opdatere dem.",
-  "provider.connect.console.connected": "OpenCode forbundet",
+  "provider.connect.console.connected": "SophIA forbundet",
   "provider.connect.console.noModels":
     "Din konto er forbundet, men dette Console-arbejdsområde har ingen tilgængelige modeller. Tjek opsætningen i Console, og opdater derefter.",
   "provider.connect.console.refresh": "Opdater modeller",
   "provider.connect.console.openingBrowser": "Åbner browser",
   "provider.connect.remote.label": "på {{server}}",
   "provider.connect.remote.description":
-    "Dine OpenCode-legitimationsoplysninger gemmes på denne server. Modeller bliver tilgængelige via denne server.",
+    "Dine SophIA-legitimationsoplysninger gemmes på denne server. Modeller bliver tilgængelige via denne server.",
   "provider.connect.claudeAgent.description":
     "Brug dit Claude-abonnement eller et andet Claude Code-login. Installer Claude Code, og log ind først.",
   "provider.connect.claudeAgent.install": "Installer Claude Code",
@@ -1051,7 +1051,7 @@ export const dict = {
   "provider.connect.oauth.browserFailed": "Vi kunne ikke åbne din browser. Vælg Åbn browser for at prøve igen.",
   "provider.connect.oauth.paste.toggle": "Logger du ind fra en anden enhed?",
   "provider.connect.oauth.paste.description":
-    "Hvis din browser ikke kan nå den maskine, der kører OpenCode, så indsæt den URL, den blev omdirigeret til.",
+    "Hvis din browser ikke kan nå den maskine, der kører SophIA, så indsæt den URL, den blev omdirigeret til.",
   "provider.connect.oauth.expired": "Godkendelsen er udløbet",
   "model.details.input.text": "Tekst",
   "model.details.input.image": "Billede",
@@ -1088,7 +1088,7 @@ export const dict = {
   "dialog.mcp.signIn": "Log ind",
   "dialog.mcp.signIn.open": "Log ind på {{name}}",
   "dialog.mcp.signIn.description":
-    "Din browser åbnes, så du kan logge ind på {{name}}. Hvis den ikke kan nå den maskine, der kører OpenCode, så indsæt den URL, den blev omdirigeret til, nedenfor.",
+    "Din browser åbnes, så du kan logge ind på {{name}}. Hvis den ikke kan nå den maskine, der kører SophIA, så indsæt den URL, den blev omdirigeret til, nedenfor.",
   "dialog.mcp.signIn.syncFailed": "Logget ind, men kunne ikke opdatere {{name}}: {{error}}",
   "dialog.mcp.error.details":
     "MCP-server: {{name}}\nStatus: fejlede\nKonfiguration: mcp.servers.{{name}}\nFejl: {{error}}",
@@ -1148,7 +1148,7 @@ export const dict = {
   "home.sessions.load.failed": "Kunne ikke indlæse sessioner",
   "home.sessions.load.timeout": "Serveren var for længe om at svare",
   "tips.browse.title": "Styr din browser",
-  "tips.browse.description": "Lad OpenCode arbejde i din browser med dine faner, logins og udvidelser.",
+  "tips.browse.description": "Lad SophIA arbejde i din browser med dine faner, logins og udvidelser.",
   "tips.browse.install": "Installer",
   "tips.hex.title": "Brug din stemme",
   "tips.hex.description":
@@ -1360,7 +1360,7 @@ export const dict = {
     'Kontakterne slår kun et plugins desktop-UI fra. Tilføj "-<id>" til plugins i din globale opencode.json for at slå dets serverdel fra, eller "-" og dets TUI-plugins ID til plugins i cli.json for at slå dets TUI-del fra.',
   "settings.about.copyVersionFailed": "Kunne ikke kopiere version",
   "settings.about.notices.title": "Tredjepartsmeddelelser",
-  "settings.about.notices.description": "OpenCode indeholder følgende open source-software.",
+  "settings.about.notices.description": "SophIA indeholder følgende open source-software.",
   "settings.about.notices.license": "Licenstekst",
   "settings.about.notices.fonts.title": "Skrifttyper i Office-forhåndsvisningerne",
   "settings.about.notices.fonts.description":

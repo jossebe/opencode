@@ -3,11 +3,22 @@
   "credentialFrom": "sophia",
   "agents": {
     "status": "PUBLISHED",
-    "fallback": ["finance", "rh", "business-review"],
-    "builtin": { "build": "Build", "plan": "Plan" }
+    "fallback": [
+      "finance",
+      "rh",
+      "business-review"
+    ],
+    "builtin": {
+      "build": "Build",
+      "plan": "Plan"
+    }
   },
   "skills": {
-    "status": "PUBLISHED"
+    "status": "PUBLISHED",
+    "hidden": [
+      "opencode",
+      "report"
+    ]
   },
   "refreshMinutes": 10,
   "offlineTtlDays": 7,

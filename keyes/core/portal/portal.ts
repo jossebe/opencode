@@ -26,7 +26,11 @@ export type Settings = {
     /** Agents d'origine d'OpenCode que l'utilisateur peut désactiver: id -> libellé. Tous actifs par défaut. */
     readonly builtin: Readonly<Record<string, string>>
   }
-  readonly skills: { readonly status: Status }
+  readonly skills: {
+    readonly status: Status
+    /** Skills intégrés à OpenCode retirés de SophIA (aide sur OpenCode, rapport de bug à OpenCode). */
+    readonly hidden: readonly string[]
+  }
   readonly refreshMinutes: number
   /** Durée pendant laquelle le dernier catalogue connu reste utilisable sans réponse du Portal. */
   readonly offlineTtlDays: number
@@ -38,7 +42,7 @@ export const defaults: Settings = {
   url: "https://sophia-portal.ai.nrb.be",
   credentialFrom: "sophia",
   agents: { status: "PUBLISHED", fallback: [], builtin: { build: "Build", plan: "Plan" } },
-  skills: { status: "PUBLISHED" },
+  skills: { status: "PUBLISHED", hidden: ["opencode", "report"] },
   refreshMinutes: 10,
   offlineTtlDays: 7,
   portalMayAllow: false,
@@ -69,7 +73,10 @@ export function merge(base: Settings, input: unknown): Settings {
       fallback: strings(agents?.fallback) ?? base.agents.fallback,
       builtin: labels(agents?.builtin) ?? base.agents.builtin,
     },
-    skills: { status: isStatus(skills?.status) ? skills.status : base.skills.status },
+    skills: {
+      status: isStatus(skills?.status) ? skills.status : base.skills.status,
+      hidden: strings(skills?.hidden) ?? base.skills.hidden,
+    },
     refreshMinutes:
       typeof file.refreshMinutes === "number" && file.refreshMinutes >= 1 ? file.refreshMinutes : base.refreshMinutes,
     offlineTtlDays:

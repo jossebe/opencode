@@ -19,7 +19,7 @@ export default {
   "skills.empty": "No skill is available for your account.",
   "local.title": "Local skills",
   "local.description": "Found on this computer, outside the Sophia Portal: not managed by KEYES. Switch one off to stop SophIA from using it.",
-  "builtin.title": "OpenCode base agents",
+  "builtin.title": "SophIA base agents",
   "builtin.empty": "No base agent can be switched off.",
   dev: "Development",
   required: "Required",
