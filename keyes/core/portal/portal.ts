@@ -23,6 +23,8 @@ export type Settings = {
     readonly status: Status
     /** Agents embarqués dans l'application: retirés si le Portal répond et ne les liste pas. */
     readonly fallback: readonly string[]
+    /** Agents dont la dernière version reçue du Portal est gardée sans limite de durée (l'agent par défaut). */
+    readonly persistent: readonly string[]
     /** Agents d'origine d'OpenCode que l'utilisateur peut désactiver: id -> libellé. Tous actifs par défaut. */
     readonly builtin: Readonly<Record<string, string>>
   }
@@ -41,7 +43,7 @@ export type Settings = {
 export const defaults: Settings = {
   url: "https://sophia-portal.ai.nrb.be",
   credentialFrom: "sophia",
-  agents: { status: "PUBLISHED", fallback: [], builtin: { build: "Build", plan: "Plan" } },
+  agents: { status: "PUBLISHED", fallback: [], persistent: ["assistant"], builtin: { build: "Build", plan: "Plan" } },
   skills: { status: "PUBLISHED", hidden: ["opencode", "report"] },
   refreshMinutes: 10,
   offlineTtlDays: 7,
@@ -71,6 +73,7 @@ export function merge(base: Settings, input: unknown): Settings {
     agents: {
       status: isStatus(agents?.status) ? agents.status : base.agents.status,
       fallback: strings(agents?.fallback) ?? base.agents.fallback,
+      persistent: strings(agents?.persistent) ?? base.agents.persistent,
       builtin: labels(agents?.builtin) ?? base.agents.builtin,
     },
     skills: {

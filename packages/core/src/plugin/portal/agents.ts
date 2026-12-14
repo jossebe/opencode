@@ -2,6 +2,7 @@
 // Le Portal décide des droits; le plugin n'applique que ce qu'il reçoit, puis les préférences de l'utilisateur.
 export * as KeyesPortalAgents from "./agents.js"
 
+import path from "path"
 import { define } from "@opencode/plugin/effect/plugin"
 import { Duration, Effect, Schedule } from "effect"
 import { Agent } from "../../agent.js"
@@ -36,6 +37,16 @@ export const Plugin = define({
       hash: "",
     }
 
+    // Agent par défaut: embarqué dans l'application, remplacé par la version du Portal dès la première connexion, puis
+    // gardé sans limite de durée (le cache du catalogue, lui, expire). Mis à jour à chaque réponse du Portal.
+    const fs = yield* FSUtil.Service
+    const persistentFile = path.join((yield* Global.Service).data, "keyes-portal-persistent-agents.json")
+    const persisted = {
+      items: ((yield* fs.readJson(persistentFile).pipe(Effect.orElseSucceed(() => []))) as unknown[]).flatMap(
+        (item) => parse(item) ?? [],
+      ),
+    }
+
     // Cache d'abord: les agents du dernier catalogue s'affichent tout de suite, même sans réseau, puis le Portal fait foi.
     state.catalog = (yield* portal.cached("agents", settings.current.agents.status, parse)) ?? state.catalog
     state.prefs = yield* KeyesPortal.readPrefs()
@@ -55,7 +66,9 @@ export const Plugin = define({
         .filter((id) => !required.has(id))
         .forEach((id) => editor.remove(Agent.ID.make(id)))
 
-      state.catalog.items
+      // Sans le catalogue (Portal injoignable et cache expiré), la dernière version reçue de l'agent par défaut.
+      const kept = persisted.items.filter((item) => !listed.has(item.id))
+      ;[...state.catalog.items, ...kept]
         .filter((item) => item.required || !state.prefs.disabledAgents.includes(item.id))
         .forEach((item) =>
           editor.update(Agent.ID.make(item.id), (agent) => {
@@ -79,6 +92,13 @@ export const Plugin = define({
       const catalog = yield* portal.catalog("agents", settings.current.agents.status, parse)
       const prefs = yield* KeyesPortal.readPrefs()
       const hash = JSON.stringify([catalog, prefs, settings.current.url, settings.current.agents.status])
+      if (catalog.source === "portal") {
+        const items = catalog.items.filter((item) => settings.current.agents.persistent.includes(item.id))
+        if (items.length > 0 && JSON.stringify(items) !== JSON.stringify(persisted.items)) {
+          persisted.items = items
+          yield* fs.writeJson(persistentFile, items).pipe(Effect.ignore)
+        }
+      }
       if (hash === state.hash) return
       state.catalog = catalog
       state.prefs = prefs

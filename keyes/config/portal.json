@@ -11,7 +11,10 @@
     "builtin": {
       "build": "Build",
       "plan": "Plan"
-    }
+    },
+    "persistent": [
+      "assistant"
+    ]
   },
   "skills": {
     "status": "PUBLISHED",
