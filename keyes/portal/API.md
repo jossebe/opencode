@@ -78,6 +78,31 @@ dans les réglages de SophIA (`agents.status`: `PUBLISHED` ou `DEV`). Ce que Sop
 { "content": "<corps du SKILL.md>", "files": { "reference/regles.md": "<contenu en base64>" } }
 ```
 
+## Configuration SophIA
+
+`GET /api/config`: consignes et permissions appliquées à tous les utilisateurs, relues par SophIA à chaque démarrage et
+sur le bouton « Actualiser » des réglages. Elles remplacent celles embarquées dans l'application. Sans réponse du Portal,
+SophIA garde la dernière configuration reçue, ou à défaut celle de l'application.
+
+```json
+{
+  "instructions": "# SophIA\n\nYou are SophIA, the AI assistant of KEYES...",
+  "permissions": [
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "rm *", "effect": "deny" }
+  ]
+}
+```
+
+| Champ | Type | Rôle |
+|---|---|---|
+| `instructions` | string (Markdown) | Consignes générales de l'assistant (fichier AGENTS.md global de SophIA). Un AGENTS.md écrit par l'utilisateur, sans la ligne de marquage KEYES, n'est jamais remplacé |
+| `permissions` | `[{action, resource, effect}]` | Ajoutées après toutes les autres règles, à tous les agents: elles l'emportent. `effect`: `allow`, `ask`, `deny`. Actions courantes: `read`, `edit`, `shell`, `webfetch`, `external_directory` |
+
+Ce canal est celui de l'administrateur KEYES: contrairement aux permissions portées par un agent, ses `allow` sont
+appliqués. La réponse est la même pour tous les utilisateurs autorisés.
+
 ## Réglages SophIA
 
 Fichier embarqué `keyes/config/portal.json`, surchargé par `<dossier config SophIA>/keyes-portal.json`, puis par les

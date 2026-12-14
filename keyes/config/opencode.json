@@ -43,7 +43,7 @@
     {
       "action": "edit",
       "resource": "*",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "shell",
@@ -53,7 +53,7 @@
     {
       "action": "webfetch",
       "resource": "*",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "shell",
@@ -63,16 +63,6 @@
     {
       "action": "shell",
       "resource": "python3 */keyes-portal-skills/*",
-      "effect": "allow"
-    },
-    {
-      "action": "edit",
-      "resource": "*/.sophia/*",
-      "effect": "allow"
-    },
-    {
-      "action": "edit",
-      "resource": ".sophia/*",
       "effect": "allow"
     },
     {

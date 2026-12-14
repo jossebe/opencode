@@ -72,7 +72,11 @@ export const Plugin = define({
         // Relit tout de suite les agents et les skills du Portal (bouton « Actualiser » des réglages).
         refresh: () =>
           Effect.gen(function* () {
-            const all = [...KeyesPortal.registrations.agents, ...KeyesPortal.registrations.skills]
+            const all = [
+              ...KeyesPortal.registrations.config,
+              ...KeyesPortal.registrations.agents,
+              ...KeyesPortal.registrations.skills,
+            ]
             yield* Effect.forEach(all, (registration) => registration.refresh, { discard: true })
             yield* changed.emit
             return { ok: true }
@@ -81,7 +85,11 @@ export const Plugin = define({
           Effect.gen(function* () {
             if (!KeyesPortal.validUrl(input.url)) return { ok: false, error: "invalid-url" as const }
             yield* KeyesPortal.saveUserSettings(input)
-            const all = [...KeyesPortal.registrations.agents, ...KeyesPortal.registrations.skills]
+            const all = [
+              ...KeyesPortal.registrations.config,
+              ...KeyesPortal.registrations.agents,
+              ...KeyesPortal.registrations.skills,
+            ]
             yield* Effect.forEach(all, (registration) => registration.refresh, { discard: true })
             yield* changed.emit
             return { ok: true }

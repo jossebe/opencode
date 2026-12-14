@@ -83,6 +83,23 @@ def load_skills():
     return skills
 
 
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+DEFAULT_CONFIG = {
+    "instructions": "# SophIA (configuration du faux Portal)\n\nYou are SophIA, the AI assistant of KEYES. Answer in the user's language, in plain business words.\nWhenever you used the web, end with a Sources list.\n",
+    "permissions": [
+        {"action": "edit", "resource": "*", "effect": "allow"},
+        {"action": "webfetch", "resource": "*", "effect": "allow"},
+    ],
+}
+
+
+def load_config():
+    """Configuration envoyée à SophIA: config.json à côté du script s'il existe, sinon la valeur par défaut."""
+    if os.path.isfile(CONFIG_FILE):
+        return json.load(open(CONFIG_FILE, encoding="utf-8"))
+    return DEFAULT_CONFIG
+
+
 # Scénarios pilotés depuis la page d'administration.
 STATE = {"devRight": True, "mode": "ok"}  # mode: ok | unauthorized | forbidden | down
 LOG = []
@@ -135,6 +152,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(404, {"message": "Not Found", "statusCode": 404})
             files = {name: base64.b64encode(data).decode() for name, data in skill["fileContents"].items()}
             return self.send_json(200, {"content": skill["content"], "files": files})
+        if url.path == "/api/config":
+            return self.send_json(200, load_config())
         if url.path == "/api/me":
             return self.send_json(200, {"id": "test", "displayName": "Utilisateur test", "features": {"devAgents": STATE["devRight"]}})
         return self.send_json(404, {"message": "Not Found", "statusCode": 404})
@@ -144,7 +163,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/api/"):
             return self.api(url)
         if url.path == "/admin/state":
-            return self.send_json(200, {"state": STATE, "agents": AGENTS, "skills": [public_skill(s) for s in load_skills()], "log": LOG[::-1]})
+            return self.send_json(200, {"state": STATE, "agents": AGENTS, "skills": [public_skill(s) for s in load_skills()], "log": LOG[::-1], "config": load_config()})
         page = ADMIN.encode()
         self.send_response(200)
         self.send_header("content-type", "text/html; charset=utf-8")
@@ -162,6 +181,11 @@ class Handler(BaseHTTPRequestHandler):
             for key in ("devRight", "mode"):
                 if key in body:
                     STATE[key] = body[key]
+            return self.send_json(200, {"ok": True})
+        if self.path == "/admin/config":
+            if not isinstance(body, dict):
+                return self.send_json(400, {"message": "Attendu: un objet {instructions, permissions}"})
+            json.dump(body, open(CONFIG_FILE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
             return self.send_json(200, {"ok": True})
         if self.path == "/admin/agents":
             if not isinstance(body, list) or not all(isinstance(a, dict) and isinstance(a.get("id"), str) for a in body):
@@ -192,6 +216,9 @@ pre{font-size:12px;margin:0;max-height:220px;overflow:auto}#msg{margin-left:12px
 <section><h3>Agents servis</h3>
 <p>Modifiez le JSON (ajout, suppression, <code>status</code> PUBLISHED ou DEV, <code>required</code>), puis enregistrez.</p>
 <textarea id="agents"></textarea><button id="save">Enregistrer les agents</button><span id="msg"></span></section>
+<section><h3>Configuration SophIA (relue à chaque démarrage)</h3>
+<p>Consignes (<code>instructions</code>, Markdown) et permissions (<code>permissions</code>) envoyées à SophIA. Enregistré dans config.json.</p>
+<textarea id="config"></textarea><button id="saveConfig">Enregistrer la configuration</button><span id="msgConfig"></span></section>
 <section><h3>Skills servis</h3><p>Dossier de skills du serveur (un sous-dossier par skill).</p><pre id="skills"></pre></section>
 <section><h3>Dernières requêtes reçues</h3><pre id="log"></pre></section>
 <script>
@@ -200,12 +227,16 @@ async function load(full){const r=await (await fetch("/admin/state")).json()
  document.querySelectorAll("input[name=mode]").forEach(i=>i.checked=i.value===r.state.mode)
  document.getElementById("dev").checked=r.state.devRight
  if(full)document.getElementById("agents").value=JSON.stringify(r.agents,null,2)
+ if(full)document.getElementById("config").value=JSON.stringify(r.config,null,2)
  document.getElementById("skills").textContent=r.skills.map(s=>s.name+"  ("+s.files.length+" fichiers, empreinte "+s.digest+")").join("\\n")||"(aucun)"
  document.getElementById("log").textContent=r.log.join("\\n")||"(aucune)"}
 document.querySelectorAll("input[name=mode]").forEach(i=>i.onchange=()=>post("/admin/state",{mode:i.value}))
 document.getElementById("dev").onchange=e=>post("/admin/state",{devRight:e.target.checked})
 document.getElementById("save").onclick=async()=>{const m=document.getElementById("msg")
  try{const r=await post("/admin/agents",JSON.parse(document.getElementById("agents").value));m.textContent=r.ok?"Enregistré.":"Refusé: "+(await r.json()).message}
+ catch(e){m.textContent="JSON invalide: "+e.message}}
+document.getElementById("saveConfig").onclick=async()=>{const m=document.getElementById("msgConfig")
+ try{const r=await post("/admin/config",JSON.parse(document.getElementById("config").value));m.textContent=r.ok?"Enregistré. Cliquer Actualiser dans SophIA ou la relancer.":"Refusé: "+(await r.json()).message}
  catch(e){m.textContent="JSON invalide: "+e.message}}
 load(true);setInterval(()=>load(false),3000)
 </script></body></html>"""

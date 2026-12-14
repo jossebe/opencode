@@ -212,7 +212,12 @@ export type Registration = {
 }
 
 // Un plugin existe par Location: chacun s'inscrit ici et se retire à sa fermeture.
-export const registrations = { agents: new Set<Registration>(), skills: new Set<Registration>() }
+export const registrations = {
+  agents: new Set<Registration>(),
+  skills: new Set<Registration>(),
+  /** Configuration (consignes et permissions) envoyée par le Portal. */
+  config: new Set<{ readonly refresh: Effect.Effect<void> }>(),
+}
 
 // ---- Client ----
 

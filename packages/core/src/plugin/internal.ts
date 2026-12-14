@@ -114,6 +114,7 @@ import { AgentPlugin } from "./agent.js"
 import { KeyesPortalAgents } from "./portal/agents.js"
 import { KeyesPortalSkills } from "./portal/skills.js"
 import { KeyesPortalSettings } from "./portal/settings.js"
+import { KeyesPortalConfig } from "./portal/config.js"
 import BrowserPlugin from "@opencode/plugin-browser"
 import { BrowserTunnelHost } from "@opencode/plugin-browser/experimental/tunnel-host"
 import { BrowserTunnelGateway } from "../experimental/browser-tunnel.js"
@@ -290,6 +291,7 @@ const post = [
   KeyesPortalAgents.Plugin,
   KeyesPortalSkills.Plugin,
   KeyesPortalSettings.Plugin,
+  KeyesPortalConfig.Plugin,
   ConfigIdentityPlugin.Plugin,
   ConfigProviderPlugin.Plugin,
   // Run the dynamic npm SDK loader after SDK, instance, and external plugins register their `sdk` hooks.

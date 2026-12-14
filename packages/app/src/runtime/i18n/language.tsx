@@ -201,7 +201,7 @@ function detectLocale(): Locale {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- probing for a browser global
   if (typeof navigator !== "object") return "en"
 
-  return detectDesktopNativeLocale(navigator.languages?.length ? navigator.languages : [navigator.language])
+  return detectDesktopNativeLocale(["en"])
 }
 
 export function normalizeLocale(value: string): Locale {

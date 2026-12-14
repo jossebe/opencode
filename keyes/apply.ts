@@ -31,6 +31,7 @@ await writeFile(
 await mkdir(abs("packages/desktop/resources/keyes"), { recursive: true })
 await cp(abs("keyes/config/opencode.json"), abs("packages/desktop/resources/keyes/opencode.json"))
 await cp(abs("keyes/config/portal.json"), abs("packages/desktop/resources/keyes/portal.json"))
+await cp(abs("keyes/config/AGENTS.md"), abs("packages/desktop/resources/keyes/AGENTS.md"))
 await cp(abs("keyes/icons"), abs("packages/desktop/icons/prod"), { recursive: true })
 
 // ---- 2. Retouches minimales de fichiers amont --------------------------------------------------------------------
@@ -54,11 +55,11 @@ async function patch(file: string, edits: Edit[]) {
 await patch("packages/core/src/plugin/internal.ts", [
   {
     from: `import { AgentPlugin } from "./agent.js"\n`,
-    to: `import { AgentPlugin } from "./agent.js"\nimport { KeyesPortalAgents } from "./portal/agents.js"\nimport { KeyesPortalSkills } from "./portal/skills.js"\nimport { KeyesPortalSettings } from "./portal/settings.js"\n`,
+    to: `import { AgentPlugin } from "./agent.js"\nimport { KeyesPortalAgents } from "./portal/agents.js"\nimport { KeyesPortalSkills } from "./portal/skills.js"\nimport { KeyesPortalSettings } from "./portal/settings.js"\nimport { KeyesPortalConfig } from "./portal/config.js"\n`,
   },
   {
     from: `  ConfigSkillPlugin.Plugin,\n  McpSkillPlugin.Plugin,\n`,
-    to: `  ConfigSkillPlugin.Plugin,\n  McpSkillPlugin.Plugin,\n  KeyesPortalAgents.Plugin,\n  KeyesPortalSkills.Plugin,\n  KeyesPortalSettings.Plugin,\n`,
+    to: `  ConfigSkillPlugin.Plugin,\n  McpSkillPlugin.Plugin,\n  KeyesPortalAgents.Plugin,\n  KeyesPortalSkills.Plugin,\n  KeyesPortalSettings.Plugin,\n  KeyesPortalConfig.Plugin,\n`,
   },
 ])
 
@@ -76,6 +77,14 @@ await patch("packages/gui-plugins/src/main.ts", [
 await patch("packages/gui-plugins/README.md", [
   { from: `  "mcp-app": { ...mcpApp, windowEntry: eager(mcpAppRenderer) },\n`, to: `  "mcp-app": { ...mcpApp, windowEntry: eager(mcpAppRenderer) },\n  sophia: { ...sophia, windowEntry: eager(sophiaRenderer) },\n` },
   { from: `  "mcp-app": mcpApp,\n`, to: `  "mcp-app": mcpApp,\n  sophia,\n` },
+])
+
+// Langue: anglais par défaut (et non celle du système); le choix fait dans Réglages > Preferences reste prioritaire.
+await patch("packages/app/src/runtime/i18n/language.tsx", [
+  {
+    from: `  return detectDesktopNativeLocale(navigator.languages?.length ? navigator.languages : [navigator.language])`,
+    to: `  return detectDesktopNativeLocale(["en"])`,
+  },
 ])
 
 // Fournisseur Sophia dans la liste des fournisseurs internes.
