@@ -27,6 +27,8 @@ export default {
   "status.DEV": "Agents publiés et en développement",
   "source.cache": "Le Sophia Portal est injoignable. La dernière liste connue est affichée.",
   "source.none": "Le Sophia Portal est injoignable et aucune liste n'est enregistrée.",
+  loading: "Chargement…",
+  outdated: "Le moteur de SophIA est plus ancien que son interface. Reconstruisez l'application (build complet).",
   unavailable: "Le moteur de SophIA n'est pas disponible pour le moment.",
   error: "Le changement n'a pas pu être appliqué. Réessayez.",
   retry: "Réessayer",

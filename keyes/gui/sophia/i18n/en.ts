@@ -27,6 +27,8 @@ export default {
   "status.DEV": "Published and in-development agents",
   "source.cache": "The Sophia Portal cannot be reached. The last known list is shown.",
   "source.none": "The Sophia Portal cannot be reached and no list is stored.",
+  loading: "Loading…",
+  outdated: "SophIA's engine is older than its interface. Rebuild the application (complete build).",
   unavailable: "SophIA's engine is not available right now.",
   error: "The change could not be applied. Try again.",
   retry: "Try again",

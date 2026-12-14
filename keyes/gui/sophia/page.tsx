@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show, type Accessor } from "solid-js"
+import { createSignal, ErrorBoundary, For, onCleanup, onMount, Show, type Accessor } from "solid-js"
 import { usePlugin, type ServerRef } from "@opencode/plugin/gui"
 import { KeyesPortalRpc } from "@opencode/schema/keyes-portal"
 import type definition from "./index"
@@ -50,6 +50,13 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
 
   onMount(() => {
     load()
+
+    // Sans réponse du moteur après 10 s (plugin pas chargé, moteur bloqué), l'écran le dit au lieu de rester vide.
+    const timer = setTimeout(() => {
+      if (catalog() === undefined) setCatalog(null)
+    }, 10_000)
+
+    onCleanup(() => clearTimeout(timer))
 
     const stop = rpc()?.events.on("changed", load)
 
@@ -248,10 +255,11 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
   return (
     <ui.SettingsLayout title={ctx.t("title")} description={ctx.t("description")}>
       <Show when={catalog() !== null} fallback={unavailable()}>
-        <Show when={catalog()}>
+        <Show when={catalog()} fallback={<p class="text-text-weak">{ctx.t("loading")}</p>}>
           {(both) => (
-            <>
-              {portalSection(both())}
+            // Un moteur plus ancien que l'interface peut renvoyer un catalogue incomplet: message plutôt qu'écran vide.
+            <ErrorBoundary fallback={unavailable("outdated")}>
+              <Show when={both().portal}>{portalSection(both())}</Show>
               <Show when={failed()}>
                 <p class="text-text-danger-base" role="alert">
                   {ctx.t("error")}
@@ -264,9 +272,9 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
                 ctx.t("agents.empty"),
               )}
               {section("skill", both().skills, ctx.t("skills.title"), ctx.t("skills.empty"))}
-              <Show when={both().local.length > 0}>
+              <Show when={(both().local ?? []).length > 0}>
                 <ui.SettingsSection title={ctx.t("local.title")} footer={<p class="text-text-weak">{ctx.t("local.description")}</p>}>
-                  <For each={both().local}>
+                  <For each={both().local ?? []}>
                     {(item) => (
                       <ui.SettingsRow id={`local-${item.id}`} title={item.name} description={item.path}>
                         <ui.Switch
@@ -282,18 +290,18 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
               </Show>
               {section(
                 "agent",
-                { source: "portal", status: "PUBLISHED", items: both().builtin },
+                { source: "portal", status: "PUBLISHED", items: both().builtin ?? [] },
                 ctx.t("builtin.title"),
                 ctx.t("builtin.empty"),
               )}
-            </>
+            </ErrorBoundary>
           )}
         </Show>
       </Show>
     </ui.SettingsLayout>
   )
 
-  function unavailable() {
+  function unavailable(reason?: "outdated") {
     return (
       <ui.SettingsSection
         footer={
@@ -302,7 +310,7 @@ export default function SophiaPage(props: { server: Accessor<ServerRef | undefin
           </ui.Button>
         }
       >
-        <ui.SettingsRow title={ctx.t("unavailable")}>
+        <ui.SettingsRow title={ctx.t(reason === "outdated" ? "outdated" : "unavailable")}>
           <span />
         </ui.SettingsRow>
       </ui.SettingsSection>
